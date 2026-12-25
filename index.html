@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nightstand</title>
+<!-- ES5 and older CSS on purpose: the target is Safari on iOS 12 (iPad mini 2). -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Nightstand">
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; margin:0; background:#000; }
+body { font-family:"Avenir Next","Inter","Helvetica Neue",sans-serif; font-size:18px; color:#fff; overflow:hidden; -webkit-user-select:none; user-select:none; }
+button, input, select { font:inherit; color:inherit; }
+button { background:none; border:0; padding:0; cursor:pointer; }
+button:focus, input:focus, select:focus { outline:2px solid #ffc94d; outline-offset:2px; }
+#app, #day { position:absolute; top:0; right:0; bottom:0; left:0; }
+#day { display:flex; flex-direction:column; }
+#scene, #back { position:absolute; top:0; left:0; }
+#sky, #land { text-shadow:0 1px 10px rgba(4,20,32,.35); }
+#sky { position:relative; flex:1; min-height:0; padding:24px 44px 0; display:flex; justify-content:space-between; align-items:flex-start; }
+#clock { display:block; font-weight:500; line-height:.95; letter-spacing:-.02em; white-space:nowrap; font-size:190px; margin-left:-8px; }
+#clock span, #nclock span { display:inline-block; width:.6em; text-align:center; }
+#clock span.c, #nclock span.c { width:.27em; }
+#clock { text-shadow:0 2px 22px rgba(4,20,32,.45); }
+#date { font-size:27px; font-weight:500; margin-top:10px; }
+#now { text-align:right; padding-top:8px; }
+#temp { font-size:76px; font-weight:500; line-height:1; }
+#desc { font-size:23px; font-weight:600; margin-top:6px; }
+#more { font-size:17px; line-height:1.5; margin-top:4px; }
+#land { position:relative; padding:16px 44px 0; }
+#cols { display:flex; justify-content:space-between; }
+#rain { width:54%; }
+#days { width:40%; }
+#rainHead { font-size:24px; font-weight:600; margin-bottom:6px; }
+#graph { display:block; width:100%; height:118px; }
+#hours { display:flex; justify-content:space-between; margin-top:10px; }
+#hours div { flex:1; text-align:center; font-size:16px; line-height:1.4; }
+#hours svg { display:block; width:38px; height:38px; margin:0 auto; }
+#hours b { font-weight:600; font-size:18px; }
+.soft { color:rgba(255,255,255,.7); }
+.d { display:flex; align-items:center; height:46px; }
+.d .n { width:62px; font-weight:600; }
+.d svg { width:38px; height:38px; margin-right:8px; }
+.d .w { width:66px; font-size:16px; color:#8fd0ff; }
+.d .lo { width:36px; text-align:right; color:rgba(255,255,255,.7); }
+.d .hi { width:36px; text-align:right; font-weight:600; }
+.d .t { flex:1; height:6px; margin-left:12px; border-radius:3px; background:rgba(255,255,255,.14); position:relative; }
+.d .t i { position:absolute; top:0; height:6px; border-radius:3px; background:-webkit-linear-gradient(left,#7cc4f2,#ffd36b); background:linear-gradient(90deg,#7cc4f2,#ffd36b); }
+#foot { display:flex; justify-content:space-between; align-items:center; height:78px; margin-top:4px; }
+#foot button { height:46px; margin-left:10px; padding:0 20px; font-weight:600; font-size:17px; border-radius:23px; background:rgba(255,255,255,.13); }
+#foot button.active { background:#ffc94d; color:#1c1a10; text-shadow:none; }
+#night { display:none; position:absolute; top:0; right:0; bottom:0; left:0; background:#000; color:#e0572f; text-align:center; }
+#night .mid { padding:0; }
+#nclock { display:block; width:100%; font-weight:500; line-height:1; white-space:nowrap; }
+#nline { font-size:24px; margin-top:22px; }
+.isnight #night { display:block; } .isnight #day { display:none; }
+.sheet { display:none; z-index:5; position:fixed; top:0; right:0; bottom:0; left:0; }
+.show { display:block; }
+#settings { background:#0d2836; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.inner { max-width:640px; margin:0 auto; padding:28px 28px 60px; }
+.head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+h1 { font-size:32px; margin:0; }
+.btn { height:50px; padding:0 26px; background:#ffc94d; color:#1c1a10; font-weight:600; border-radius:25px; }
+.field { display:flex; justify-content:space-between; align-items:center; min-height:70px; border-bottom:1px solid rgba(255,255,255,.18); }
+.field input, .field select { height:46px; min-width:150px; padding:0 14px; background:transparent; border:1px solid rgba(255,255,255,.5); border-radius:8px; -webkit-appearance:none; appearance:none; }
+.field select option { color:#000; }
+.field input[type=range] { width:240px; padding:0; border:0; -webkit-appearance:slider-horizontal; appearance:auto; accent-color:#ffc94d; }
+.field input[type=text] { width:240px; -webkit-user-select:text; user-select:text; }
+.note { font-size:16px; line-height:1.5; color:rgba(255,255,255,.75); }
+#moonText, #tideText { font-size:18px; line-height:1.45; color:rgba(255,255,255,.88); } #moonText { margin-top:4px; }
+#nLamp { position:absolute; bottom:26px; left:50%; margin-left:-60px; width:120px; height:52px; border-radius:26px; border:1px solid #6b2a17; font-weight:600; }
+#simText { position:fixed; bottom:18px; left:36px; padding:11px 22px; font-size:16px; font-weight:600; border-radius:20px; background:#ffc94d; color:#1c1a10; z-index:3; }
+#radarSheet { background:#081c29; } #rWrap { display:flex; width:100%; height:100%; align-items:center; justify-content:center; }
+#rMap { position:relative; overflow:hidden; border-radius:14px; background:#14303f; flex:none; } #rTiles, .rf { position:absolute; top:0; right:0; bottom:0; left:0; } #rTiles { -webkit-filter:grayscale(1) brightness(.62) contrast(3) brightness(.45); filter:grayscale(1) brightness(.62) contrast(3) brightness(.45); }
+#rMap img { position:absolute; display:block; } #rTiles:after { content:''; position:absolute; top:0; right:0; bottom:0; left:0; } .rf { opacity:0; -webkit-transition:opacity .25s; transition:opacity .25s; }
+#rDot { position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:7px; background:#fff; border:3px solid #e0342b; } #rDot span { position:absolute; left:16px; top:-8px; font-size:16px; font-weight:600; white-space:nowrap; text-shadow:0 0 5px #000, 0 0 5px #000; }
+#rGif { display:none; height:92%; max-width:68%; border-radius:14px; } #rSide { width:270px; margin-left:28px; } #rTime { font-size:58px; font-weight:500; line-height:1; } #rAgo { font-size:22px; font-weight:600; margin:8px 0 22px; }
+#rSide input[type=range] { width:100%; height:40px; } #rNote { font-size:14px; line-height:1.4; color:rgba(255,255,255,.7); margin-top:16px; } .btns button { height:46px; margin:0 8px 10px 0; padding:0 18px; border-radius:23px; background:rgba(255,255,255,.15); font-weight:600; font-size:17px; } #bRadarX { margin-top:10px; }
+#seaSheet { background:#0b2c3f; overflow-y:auto; -webkit-overflow-scrolling:touch; } .inner.wide { max-width:900px; } #seaSheet h1 { font-size:28px; padding-right:16px; } #seaGraph { display:block; width:100%; height:290px; }
+#seaList { display:flex; justify-content:space-between; margin-top:16px; } #seaList div { flex:1; } #seaList span, #seaList b { display:block; } #seaList b { font-size:25px; } #seaMore { line-height:1.5; }
+#lampSheet { overflow:hidden; background:#000; } #lampWall, #lampFlick, #lampArea { position:absolute; top:0; right:0; bottom:0; left:0; }
+#lampSvg { position:absolute; left:50%; bottom:14%; height:54%; width:85vh; margin-left:-42.5vh; } #lPool { position:absolute; left:50%; bottom:3%; width:90vh; height:13%; margin-left:-45vh; } #lClock { position:absolute; top:22px; left:34px; font-size:40px; text-shadow:0 1px 10px rgba(0,0,0,.25); font-weight:500; }
+#hills { display:none; position:absolute; left:-10%; right:-10%; bottom:-22%; height:40%; background:#03080d; border-radius:50% 50% 0 0 / 60% 40% 0 0; } #logs { display:none; position:absolute; left:50%; bottom:4%; width:460px; height:70px; margin-left:-230px; } #logs i { position:absolute; left:20px; bottom:0; width:420px; height:38px; border-radius:19px; background:#2a1410; -webkit-transform:rotate(3deg); transform:rotate(3deg); } #logs i:nth-child(2) { left:50px; width:360px; bottom:26px; background:#3a1b12; -webkit-transform:rotate(-5deg); transform:rotate(-5deg); } #lTable { position:absolute; left:0; right:0; bottom:0; height:14.4%; }
+#aurora { position:absolute; top:-10%; right:-10%; left:-10%; height:105%; } #aurora i { position:absolute; top:0; left:0; right:0; bottom:0; background:radial-gradient(ellipse at 30% 45%, rgba(70,240,170,.75), rgba(70,240,170,0) 52%); -webkit-animation:drift 17s ease-in-out infinite alternate; animation:drift 17s ease-in-out infinite alternate; }
+#aurora i:nth-child(2) { background:radial-gradient(ellipse at 66% 35%, rgba(80,150,255,.6), rgba(80,150,255,0) 48%); -webkit-animation-duration:23s; animation-duration:23s; -webkit-animation-direction:alternate-reverse; animation-direction:alternate-reverse; } #aurora i:nth-child(3) { background:radial-gradient(ellipse at 50% 62%, rgba(190,90,255,.5), rgba(190,90,255,0) 42%); -webkit-animation-duration:29s; animation-duration:29s; }
+@-webkit-keyframes drift { from { -webkit-transform:translateX(-9%) scaleY(.8); } to { -webkit-transform:translateX(9%) scaleY(1.18); } } @keyframes drift { from { transform:translateX(-9%) scaleY(.8); } to { transform:translateX(9%) scaleY(1.18); } }
+#flames { position:absolute; left:50%; bottom:7%; width:440px; height:420px; margin-left:-220px; -webkit-filter:blur(9px); filter:blur(9px); } #flames i { position:absolute; bottom:-20px; width:130px; height:270px; border-radius:50% 50% 46% 46% / 78% 78% 30% 30%; background:-webkit-linear-gradient(bottom,#ffe7a0,#ff9c2e 45%,rgba(255,72,16,.0)); background:linear-gradient(0deg,#ffe7a0,#ff9c2e 45%,rgba(255,72,16,0)); opacity:.8; -webkit-transform-origin:50% 100%; transform-origin:50% 100%; -webkit-animation:lick 1.3s ease-in-out infinite alternate; animation:lick 1.3s ease-in-out infinite alternate; }
+#flames i:nth-child(1) { left:20px; } #flames i:nth-child(2) { left:85px; height:360px; -webkit-animation-duration:1.7s; animation-duration:1.7s; } #flames i:nth-child(3) { left:155px; height:430px; -webkit-animation-duration:1.1s; animation-duration:1.1s; } #flames i:nth-child(4) { left:225px; height:340px; -webkit-animation-duration:1.9s; animation-duration:1.9s; } #flames i:nth-child(5) { left:300px; -webkit-animation-duration:1.5s; animation-duration:1.5s; }
+@-webkit-keyframes lick { from { -webkit-transform:scaleY(.72) skewX(5deg); } to { -webkit-transform:scaleY(1.06) skewX(-6deg); } } @keyframes lick { from { transform:scaleY(.72) skewX(5deg); } to { transform:scaleY(1.06) skewX(-6deg); } }
+#lBig { position:absolute; top:7%; left:0; right:0; text-align:center; font-size:54px; font-weight:500; opacity:0; text-shadow:0 1px 14px rgba(0,0,0,.6); -webkit-transition:opacity .3s; transition:opacity .3s; pointer-events:none; }
+#lampPanel { position:absolute; right:14px; top:50%; width:316px; max-height:96%; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:18px 18px 8px; border-radius:26px; background:rgba(18,17,20,.8); opacity:0; pointer-events:none; -webkit-transform:translate(40px,-50%); transform:translate(40px,-50%); -webkit-transition:opacity .35s, -webkit-transform .35s; transition:opacity .35s, transform .35s; }
+#lampPanel.up { opacity:1; pointer-events:auto; -webkit-transform:translate(0,-50%); transform:translate(0,-50%); }
+#lPresets { display:flex; flex-wrap:wrap; justify-content:space-between; margin-bottom:8px; } #lPresets button { width:136px; height:44px; margin-bottom:8px; padding:0 0 0 9px; text-align:left; white-space:nowrap; border-radius:14px; background:rgba(255,255,255,.11); font-size:14px; font-weight:600; } #lPresets button i { display:inline-block; width:16px; height:16px; border-radius:8px; margin-right:7px; vertical-align:-4px; } #lPresets button.on { background:#fff; color:#17171c; }
+#lampPanel .row { display:flex; flex-wrap:wrap; justify-content:space-between; padding-top:4px; } #lampPanel .row label, #lampPanel .row span { font-weight:600; font-size:16px; } #lampPanel .row input { width:100%; height:38px; } #lampPanel .btns { display:flex; justify-content:space-between; margin-top:8px; } #lampPanel .btns button { width:136px; height:46px; margin:0 0 10px; padding:0; font-size:16px; }
+#lampGL { position:absolute; top:0; left:0; width:100%; height:100%; display:none; } .gl #lampGL { display:block; } .gl #lampWall, .gl #aurora, .gl #lampFlick, .gl #lampSvg, .gl #lTable, .gl #lPool, .gl #hills, .gl #logs, .gl #flames { display:none !important; }
+#lampPanel input, #rSlide { -webkit-appearance:none; appearance:none; background:transparent; margin:0; } #lampPanel input::-webkit-slider-runnable-track, #rSlide::-webkit-slider-runnable-track { height:12px; border-radius:6px; background:rgba(255,255,255,.28); }
+#lampPanel input::-webkit-slider-thumb, #rSlide::-webkit-slider-thumb { -webkit-appearance:none; width:30px; height:30px; margin-top:-9px; border-radius:15px; background:#fff; box-shadow:0 1px 6px rgba(0,0,0,.5); }
+#lampPanel #lHue::-webkit-slider-runnable-track { background:-webkit-linear-gradient(left,#ff4d4d,#ffe34d,#4dff62,#4df6ff,#5a5dff,#ff4df0,#ff4d4d); background:linear-gradient(90deg,#ff4d4d,#ffe34d,#4dff62,#4df6ff,#5a5dff,#ff4df0,#ff4d4d); }
+#start, #ring { text-align:center; } #start { background:linear-gradient(180deg,#14324a,#0b2030); } #ring { background:linear-gradient(180deg,#1b2a55,#7a4a72 45%,#e08a62 78%,#f3c188); } #ring.over { background:rgba(0,0,0,.12); }
+.mid { position:absolute; top:50%; left:0; right:0; padding:0 40px; transform:translateY(-50%); -webkit-transform:translateY(-50%); }
+#start h1 { font-size:44px; margin-bottom:12px; } #start p { max-width:480px; margin:0 auto 26px; line-height:1.5; }
+.big { width:270px; height:88px; margin:10px; background:#ffc94d; color:#1c1a10; font-size:25px; font-weight:600; border-radius:44px; }
+.big.alt { background:transparent; color:#fff; border:3px solid #fff; }
+#ringTime { font-weight:500; font-size:150px; line-height:1; margin-bottom:30px; }
+h2 { margin:0; font-size:15px; font-weight:600; color:rgba(255,255,255,.72); }
+#day { background:linear-gradient(180deg,#12283c,#0a1a28); }
+#veil { display:none; position:absolute; left:0; right:0; bottom:0; } .glon #veil { display:block; } .glon #back { display:none; } #sceneGL { position:absolute; top:0; left:0; }
+.glon #sky { text-shadow:0 1px 3px rgba(4,14,26,.4), 0 2px 18px rgba(4,14,26,.45); } #moonText, #tideText { font-size:17px; line-height:1.42; color:#fff; } #moonText { margin-top:5px; }
+.glon #sky { background:radial-gradient(ellipse 50% 100% at 100% 16%, rgba(8,30,54,.40), rgba(8,30,54,0)), radial-gradient(ellipse 66% 96% at 14% 26%, rgba(8,30,54,.32), rgba(8,30,54,0)); }
+.seaview #sky, .seaview #land, .seaview #veil { visibility:hidden; } .seaview #sceneGL, .seaview #scene { position:fixed; } .seaview #simText { display:none !important; }
+.card { margin-bottom:18px; padding:18px 20px 6px; border-radius:20px; background:rgba(255,255,255,.075); } .cols2 { display:flex; justify-content:space-between; } .cols2 > div { width:48.8%; } .card .field:last-child { border-bottom:0; } .card .field { min-height:64px; } .card .note { font-size:14px; margin:12px 0 14px; } #cityNote:empty { display:none; } #settings { background:linear-gradient(180deg,#14324a,#0b2030); }
+.card .field input[type=text], .card .field input[type=range] { width:200px; }
+#rHere { font-size:16px; line-height:1.4; margin:-10px 0 22px; color:#a9dcff; }
+#seaSheet { background:linear-gradient(180deg,#2c5a78,#0d2c40); } .seaview #seaSheet { background:none; } #seaTop { display:flex; justify-content:space-between; align-items:flex-start; padding:26px 32px 0; text-shadow:0 1px 3px rgba(4,14,26,.45), 0 2px 18px rgba(4,14,26,.5); } #seaSheet h1 { font-size:46px; font-weight:500; line-height:1.05; } #seaSub { font-size:21px; font-weight:500; margin-top:6px; }
+.btn.glass, #bRadarX { background:rgba(10,24,36,.55); color:#fff; border:1px solid rgba(255,255,255,.32); } #seaCard { position:absolute; left:24px; right:24px; bottom:20px; padding:18px 24px 6px; border-radius:26px; background:rgba(8,24,38,.74); } #seaRow { display:flex; justify-content:space-between; } #seaL { width:61%; } #seaR { width:34%; }
+#seaGraph { height:176px; } #seaList { margin-top:8px; } #seaList b { font-size:20px; } #seaList span { font-size:14px; } #seaFacts { display:flex; flex-wrap:wrap; justify-content:space-between; } #seaFacts div { width:48%; margin-bottom:12px; } #seaFacts span, #seaFacts b { display:block; } #seaFacts span { font-size:14px; color:rgba(255,255,255,.72); } #seaFacts b { font-size:22px; font-weight:600; }
+#seaPick { display:flex; align-items:center; justify-content:space-between; } #seaPick label { font-size:15px; font-weight:600; white-space:nowrap; } #seaPick select { height:42px; width:74%; padding:0 12px; font-size:16px; background:rgba(255,255,255,.12); border:0; border-radius:12px; -webkit-appearance:none; appearance:none; } #seaPick select option { color:#000; } #seaNote { font-size:13px; line-height:1.4; margin:10px 0; }
+#lPresets { display:block; } #lPresets h2 { margin:2px 0 8px 2px; } #lLamps, #lScenes { display:flex; flex-wrap:wrap; justify-content:space-between; margin-bottom:4px; } #lPresets button { height:42px; margin-bottom:7px; } #lTabs { display:none; } #lWait { position:absolute; left:0; right:0; top:46%; text-align:center; font-size:20px; opacity:0; -webkit-transition:opacity .3s; transition:opacity .3s; pointer-events:none; }
+#tip { position:fixed; z-index:9; left:50%; top:22px; width:220px; margin-left:-110px; padding:12px 0; text-align:center; font-size:17px; font-weight:600; border-radius:24px; background:rgba(12,14,20,.82); opacity:0; pointer-events:none; -webkit-transition:opacity .35s; transition:opacity .35s; } #tip.on { opacity:1; }
+#ring .mid { text-shadow:0 2px 18px rgba(20,10,30,.45); } #ringHello { font-size:30px; font-weight:500; } #ring #ringTime { margin-bottom:6px; } #ringLine { font-size:22px; margin-bottom:34px; } #ring .big { text-shadow:none; background:#fff; color:#22202c; } #ring .big.alt { background:rgba(20,14,30,.28); color:#fff; border:2px solid rgba(255,255,255,.85); }
+#nmoon { font-size:18px; margin-top:8px; opacity:.75; } .quiet #lClock { display:none; }
+@media (orientation:portrait) {
+  #rWrap { flex-direction:column; } #rSide { width:92%; margin:14px 0 0; } #rTime { font-size:40px; display:inline-block; margin-right:14px; } #rAgo { display:inline-block; margin:0; } #rGif { height:auto; max-width:94%; } #bRadarX { margin-top:0; }
+  #sky { padding:30px 34px 0; } #land { padding:16px 34px 0; }
+  #temp { font-size:58px; } #desc { font-size:20px; } #more { font-size:16px; }
+  #cols { display:block; } #rain, #days { width:100%; } #days { margin-top:16px; }
+}
+@media (max-width:700px) and (orientation:portrait) {
+  body { font-size:15px; overflow-y:auto; } #day { position:relative; min-height:100%; }
+  #sky { display:block; padding:20px 18px 0; flex:none; height:430px; } #land { padding:14px 18px 0; }
+  #clock { margin-left:-4px; } #date { font-size:20px; margin-top:4px; }
+  #now { text-align:left; padding-top:12px; } #temp { font-size:44px; }
+  #hours .x { display:none; } #foot { flex-wrap:wrap; height:auto; padding-bottom:14px; } #foot > div { width:100%; padding-top:12px; }
+  #foot button { height:42px; margin:0 6px 8px 0; padding:0 14px; font-size:15px; } #ringTime { font-size:90px; } #start h1 { font-size:36px; }
+  .field input[type=range], .field input[type=text] { width:170px; } #nline { font-size:18px; }
+  #moonText, #tideText { font-size:14px; line-height:1.4; } #tideText { width:56%; } #seaGraph { height:220px; } #seaList { flex-wrap:wrap; } #seaList div { flex:none; width:50%; margin-bottom:10px; } #seaSheet h1 { font-size:22px; } #lampPanel { width:150px; right:8px; padding:12px 10px 4px; border-radius:22px; } #lPresets button { width:130px; height:37px; margin-bottom:5px; font-size:13px; border-radius:12px; } #lampPanel .row label, #lampPanel .row span { font-size:14px; } #lampPanel .row input { height:34px; } #lampPanel .btns { flex-wrap:wrap; } #lampPanel .btns button { width:130px; height:40px; margin-bottom:6px; font-size:14px; } #lClock { left:18px; font-size:32px; } #simText { left:14px; font-size:14px; }
+}
+@media (max-height:600px) and (orientation:landscape) {
+  body { overflow-y:auto; } #day { position:relative; min-height:100%; } #sky { flex:none; height:320px; }
+}
+
+@media (orientation:portrait) { #rHere { margin:6px 0 4px; } #seaRow { display:block; } #seaL, #seaR { width:100%; } #seaR { margin-top:14px; } #seaFacts div { width:31%; } #seaPick select { width:80%; } #seaCard { left:18px; right:18px; } }
+@media (max-width:760px) { .cols2 { display:block; } .cols2 > div { width:100%; } #settings .inner { padding:20px 16px 50px; } }
+@media (max-width:700px) and (orientation:portrait) {
+  #moonText, #tideText { font-size:14px; } #seaTop { padding:20px 18px 0; } #seaSheet h1 { font-size:34px; } #seaSub { font-size:17px; } #seaCard { left:10px; right:10px; bottom:10px; padding:14px 14px 4px; border-radius:22px; } #seaGraph { height:120px; } #seaList { flex-wrap:nowrap; } #seaList div { flex:1; width:auto; margin:0; } #seaList b { font-size:16px; } #seaList span { font-size:12px; } #seaFacts b { font-size:18px; } #seaFacts div { margin-bottom:8px; } #seaNote { font-size:11.5px; margin:8px 0; }
+  #lTabs { display:flex; justify-content:space-between; margin-bottom:9px; } #lTabs button { width:62px; height:34px; border-radius:11px; font-size:13px; font-weight:600; background:rgba(255,255,255,.1); } #lTabs button.on { background:#ffc94d; color:#1c1a10; } #lPresets h2, #lScenes, #lPresets.sc #lLamps { display:none; } #lPresets.sc #lScenes { display:flex; } #lPresets button { height:37px; margin-bottom:5px; } #tip { top:92px; } #tip.low { top:auto; bottom:24px; } #ringHello { font-size:24px; } #ringLine { font-size:18px; }
+}
+@media (max-height:600px) and (orientation:landscape) { #tip { top:auto; bottom:14px; } #seaCard { position:relative; left:auto; right:auto; bottom:auto; margin:200px 16px 16px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="day">
+    <canvas id="back" aria-hidden="true"></canvas><div id="veil"></div><canvas id="scene" aria-hidden="true"></canvas>
+    <div id="sky">
+      <div><button id="clock" aria-label="Switch to the night look"></button><div id="date"></div><div id="moonText"></div><div id="tideText"></div></div>
+      <div id="now"><div id="temp"></div><div id="desc"></div><div id="more"></div></div>
+    </div>
+    <div id="land">
+      <div id="cols">
+        <div id="rain"><div id="rainHead"></div><canvas id="graph" aria-hidden="true"></canvas><div id="hours"></div></div>
+        <div id="days"></div>
+      </div>
+      <div id="foot">
+        <div id="alarmText"></div>
+        <div><button id="bRadar">Radar</button><button id="bSea">Sea</button><button id="bLamp">Lamp</button><button id="bSet">Settings</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="night"><div class="mid"><button id="nclock" aria-label="Switch to the day look"></button><div id="nline"></div><div id="nmoon"></div></div><button id="nLamp">Lamp</button></div>
+  <div id="simText" style="display:none"></div><div id="tip"></div>
+
+  <div id="settings" class="sheet"><div class="inner wide">
+    <div class="head"><h1>Settings</h1><button id="bDone" class="btn">Done</button></div>
+    <div class="cols2"><div>
+      <div class="card"><h2>Alarm</h2>
+        <div class="field"><label for="aMode">Alarm</label><select id="aMode"><option value="off">Off</option><option value="once">Once</option><option value="daily">Every day</option><option value="week">Weekdays</option></select></div>
+        <div class="field"><label for="aTime">Wake at</label><input id="aTime" type="time"></div>
+        <div class="field"><label for="wake">Wake-up light</label><select id="wake"><option value="0">Off</option><option value="10">10 min before</option><option value="20">20 min before</option><option value="30">30 min before</option></select></div>
+        <div class="field"><span>Alarm sound</span><button id="bTest" class="btn">Play it</button></div>
+        <p class="note">The wake-up light is a slow sunrise over the sea. The alarm rings only while this screen stays open, with Auto-Lock set to Never and the volume up.</p></div>
+    </div><div>
+      <div class="card"><h2>Weather</h2>
+        <div class="field"><label for="city">City</label><input id="city" type="text" autocomplete="off"></div>
+        <div class="field"><label for="look">Preview a look</label><select id="look"><option value="">Live weather</option></select></div>
+        <p class="note" id="cityNote"></p></div>
+      <div class="card"><h2>Clock and night look</h2>
+        <div class="field"><label for="h24">Clock</label><select id="h24"><option value="1">24-hour</option><option value="0">12-hour</option></select></div>
+        <div class="field"><label for="nFrom">Night look starts</label><input id="nFrom" type="time"></div>
+        <div class="field"><label for="nTo">Night look ends</label><input id="nTo" type="time"></div>
+        <div class="field"><label for="dim">Night brightness</label><input id="dim" type="range" min="30" max="100"></div><p class="note">The clock always opens on the forecast. In these hours it turns to the night look after five minutes without a touch.</p></div>
+    </div></div>
+    <p class="note">Go back from any page with two fingers: tap or swipe. Forecast by Open-Meteo.com.</p>
+  </div></div>
+  <div id="radarSheet" class="sheet"><div id="rWrap">
+    <div id="rMap"><div id="rTiles"></div><div id="rA" class="rf"></div><div id="rB" class="rf"></div><div id="rDot"><span id="rDotName"></span></div></div><img id="rGif" alt="Rain radar of the Netherlands">
+    <div id="rSide"><div id="rTime"></div><div id="rAgo"></div><div id="rHere"></div>
+      <div id="rCtl"><input id="rSlide" type="range" min="0" max="10" step="1" aria-label="Radar time"><div class="btns"><button id="rPlay">Pause</button><button id="rSpeed">Slower</button><button id="rZoom">Zoom in</button></div></div>
+      <button id="bRadarX" class="btn">Close</button><div id="rNote"></div></div>
+  </div></div>
+  <div id="seaSheet" class="sheet">
+    <div id="seaTop"><div><h1 id="seaHead"></h1><div id="seaSub"></div></div><button id="bSeaX" class="btn glass">Close</button></div>
+    <div id="seaCard"><div id="seaRow">
+      <div id="seaL"><canvas id="seaGraph" aria-hidden="true"></canvas><div id="seaList"></div></div>
+      <div id="seaR"><div id="seaFacts"></div><div id="seaPick"><label for="port">Tide at</label><select id="port"></select></div></div></div>
+      <p class="note" id="seaNote"></p></div></div>
+  <div id="lampSheet" class="sheet"><div id="lampWall"></div>
+    <div id="aurora"><i></i><i></i><i></i></div><div id="lampFlick"></div>
+    <svg id="lampSvg" viewBox="0 0 520 330" aria-hidden="true"><defs>
+      <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop id="shTop" offset="0"/><stop id="shMid" offset=".5"/><stop id="shLow" offset="1"/></linearGradient>
+      <linearGradient id="shSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".26"/><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>
+      <linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".35" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs>
+      <g id="lThings"><path d="M34 312h104v18H34zM42 296h92v16H42z"/><path d="M398 288h44v32c0 6-4 10-10 10h-24c-6 0-10-4-10-10zM442 296c18-2 18 24 0 22" fill-rule="evenodd"/></g>
+      <path id="lBase2" d="M253 166h14v44h-14z"/><path id="lBase" d="M260 196c32 0 50 27 50 58 0 27-14 45-26 56 15 3 24 8 24 14v6h-96v-6c0-6 9-11 24-14-12-11-26-29-26-56 0-31 18-58 50-58z"/><path d="M260 196c32 0 50 27 50 58 0 27-14 45-26 56h-48c-12-11-26-29-26-56 0-31 18-58 50-58z" fill="url(#gl)"/>
+      <path d="M208 18h104l56 146c-34 13-182 13-216 0z" fill="url(#sh)"/><path d="M208 18h104l56 146c-34 13-182 13-216 0z" fill="url(#shSide)"/><path d="M208 18h104M152 164c34 13 182 13 216 0" stroke="rgba(0,0,0,.2)" stroke-width="3" fill="none"/>
+      <path d="M296 172v44" stroke="rgba(0,0,0,.35)" stroke-width="2"/><circle cx="296" cy="219" r="4" id="lKnob"/></svg>
+    <div id="lTable"></div><div id="lPool"></div><div id="hills"></div><div id="logs"><i></i><i></i></div>
+    <div id="flames"><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="lClock"></div><div id="lampArea"></div><div id="lBig"></div>
+    <div id="lWait">One moment</div><div id="lampPanel"><div id="lTabs"><button id="tLamp">Lamp</button><button id="tScene">Scenes</button></div><div id="lPresets"><h2>Lamp</h2><div id="lLamps"></div><h2>Scenes</h2><div id="lScenes"></div></div>
+      <div class="row"><label for="lBright">Brightness</label><span id="lPct"></span><input id="lBright" type="range" min="3" max="100"></div>
+      <div class="row" id="rowHue"><label for="lHue">Colour</label><input id="lHue" type="range" min="0" max="359"></div>
+      <div class="row"><label for="lWhite">Softer colour</label><input id="lWhite" type="range" min="0" max="100"></div>
+      <div class="btns" id="lBtns"><button id="lTimer">Sleep timer</button><button id="lOff">Close lamp</button></div></div></div>
+  <div id="ring" class="sheet"><div class="mid"><div id="ringHello"></div><div id="ringTime"></div><div id="ringLine"></div><button id="bSnooze" class="big alt">Snooze 9 min</button><button id="bStop" class="big">Stop</button></div></div>
+  <div id="start" class="sheet"><div class="mid"><h1>Your alarm is on</h1><p>The iPad needs one tap each time you open this before it lets the alarm make sound.</p><button id="bStart" class="big">Start</button></div></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function text(id, s) { if ($(id).textContent !== s) { $(id).textContent = s; } }
+  function show(id, on) { $(id).className = 'sheet' + (on ? ' show' : ''); if (!on) { $('tip').className = ''; } }
+
+  var ampm = false;
+  try { ampm = /AM|PM/i.test(new Date(2020, 0, 1, 15).toLocaleTimeString()); } catch (e) {}
+  var S = { aMode: 'off', aTime: '07:00', nFrom: '22:30', nTo: '07:00', dim: '65', h24: ampm ? '0' : '1', city: '', place: null, port: 'Scheveningen', v: 0, wake: '0', hint: 0, rslow: '0', lamp: { name: 'Cozy', bright: 60, hue: 280, white: 0 } };
+  var W = null; /* last forecast */
+  try {
+    var old = JSON.parse(localStorage.getItem('nightstand2') || '{}');
+    for (var k in old) { if (S.hasOwnProperty(k)) { S[k] = old[k]; } }
+    W = JSON.parse(localStorage.getItem('nightstand2w') || 'null');
+  } catch (e) {}
+  if (S.v < 5) { S.v = 5; if (S.port === 'Eemshaven') { S.port = 'Scheveningen'; } }
+  function save() { try { localStorage.setItem('nightstand2', JSON.stringify(S)); } catch (e) {} }
+
+  /* ---------- time ---------- */
+  function mins(s) { var p = s.split(':'); return (+p[0]) * 60 + (+p[1]); }
+  function fmt(d) {
+    var h = d.getHours();
+    if (S.h24 !== '1') { h = h % 12 || 12; return h + ':' + pad(d.getMinutes()); }
+    return pad(h) + ':' + pad(d.getMinutes());
+  }
+  function fmtLong(d) { return fmt(d) + (S.h24 === '1' ? '' : (d.getHours() < 12 ? ' AM' : ' PM')); }
+  function isNight(d) {
+    var n = d.getHours() * 60 + d.getMinutes(), a = mins(S.nFrom), b = mins(S.nTo);
+    return a < b ? (n >= a && n < b) : (n >= a || n < b);
+  }
+
+  /* ---------- sound ---------- */
+  var ctx = null, chimeTimer = null, testTimer = null;
+  function unlock() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { return; }
+    if (!ctx) {
+      ctx = new AC();
+      /* A silent loop keeps the audio system awake all night. */
+      var s = ctx.createBufferSource();
+      s.buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      s.loop = true; s.connect(ctx.destination); s.start(0);
+    }
+    if (ctx.state !== 'running') { ctx.resume(); }
+  }
+  function note(freq, when, vol) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(vol, when + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 1.1);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(when); o.stop(when + 1.2);
+  }
+  function chime(startVol) {
+    stopChime();
+    var vol = startVol;
+    function go() {
+      if (!ctx) { return; }
+      if (ctx.state !== 'running') { ctx.resume(); }
+      var t = ctx.currentTime + 0.05;
+      note(659, t, vol); note(784, t + 0.22, vol); note(988, t + 0.44, vol);
+      vol = Math.min(0.9, vol * 1.2);
+    }
+    go(); chimeTimer = setInterval(go, 1900);
+  }
+  function stopChime() { clearInterval(chimeTimer); clearTimeout(testTimer); chimeTimer = null; text('bTest', 'Play it'); }
+  /* ---------- alarm ---------- */
+  var target = null, snoozed = false, ringing = false, ringSince = 0;
+  function plan(after) {
+    snoozed = false; target = null;
+    if (S.aMode === 'off') { return; }
+    var m = mins(S.aTime), i, d;
+    for (i = 0; i < 9; i++) {
+      d = new Date(after.getFullYear(), after.getMonth(), after.getDate() + i, Math.floor(m / 60), m % 60);
+      if (d > after && (S.aMode !== 'week' || (d.getDay() > 0 && d.getDay() < 6))) { target = d; return; }
+    }
+  }
+  function ring(now) {
+    ringing = true; ringSince = now.getTime();
+    if (!wakeOn) { closeLamp(); } closeRadar(); closeSea(); show('settings', false); show('ring', true); if (wakeOn) { $('ring').className += ' over'; $('lampSheet').className += ' quiet'; }
+    text('ringHello', now.getHours() < 5 || now.getHours() > 21 ? 'Alarm' : now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening'); text('ringLine', W ? Math.round(W.current.temperature_2m) + '° in ' + W.place + '. ' + $('rainHead').textContent : '');
+    chime(0.12);
+  }
+  function endRing() { ringing = false; stopChime(); show('ring', false); $('lampSheet').className = $('lampSheet').className.replace(' quiet', ''); }
+  function stopAlarm() {
+    endRing(); if (wakeOn) { closeLamp(); }
+    if (S.aMode === 'once') { S.aMode = 'off'; save(); }
+    plan(new Date()); tick();
+  }
+  function snooze() { endRing(); target = new Date(Date.now() + 9 * 60000); snoozed = true; tick(); }
+
+
+  /* ---------- weather words and icons ---------- */
+  function kind(c) {
+    if (c <= 1) { return 'clear'; } if (c === 2) { return 'part'; } if (c === 3) { return 'cloud'; }
+    if (c < 50) { return 'fog'; } if ((c >= 71 && c <= 77) || c === 85 || c === 86) { return 'snow'; }
+    if (c >= 95) { return 'storm'; } return 'rain';
+  }
+  var names = { 0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Cloudy', 45: 'Fog', 48: 'Freezing fog', 51: 'Light drizzle', 53: 'Drizzle', 55: 'Drizzle', 56: 'Icy drizzle', 57: 'Icy drizzle', 61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 66: 'Icy rain', 67: 'Icy rain', 71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 77: 'Snow', 80: 'Showers', 81: 'Showers', 82: 'Heavy showers', 85: 'Snow showers', 86: 'Snow showers', 95: 'Thunderstorm', 96: 'Thunderstorm', 99: 'Thunderstorm' };
+  function icon(code, day) {
+    var k = kind(code), s = '<svg viewBox="0 0 32 32" aria-hidden="true">', i, a;
+    var cloud = '<path d="M9 23a6 6 0 0 1-.5-12A8 8 0 0 1 23.500 12.500 5.300 5.300 0 0 1 23 23z" fill="#dfe9ec"/>';
+    function sun(x, y, r) {
+      if (!day) { return '<path d="M' + (x + r * 0.3) + ' ' + (y - r) + 'a' + r + ' ' + r + ' 0 1 0 ' + (r * 0.8) + ' ' + (r * 1.5) + 'a' + (r * 0.9) + ' ' + (r * 0.9) + ' 0 0 1 ' + (-r * 0.8) + ' ' + (-r * 1.5) + 'z" fill="#ffe3a0"/>'; }
+      var o = '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#ffc94d"/><g stroke="#ffc94d" stroke-width="2" stroke-linecap="round">';
+      for (i = 0; i < 8; i++) { a = i * Math.PI / 4; o += '<path d="M' + (x + Math.cos(a) * (r + 3)).toFixed(1) + ' ' + (y + Math.sin(a) * (r + 3)).toFixed(1) + 'L' + (x + Math.cos(a) * (r + 5.5)).toFixed(1) + ' ' + (y + Math.sin(a) * (r + 5.5)).toFixed(1) + '"/>'; }
+      return o + '</g>';
+    }
+    if (k === 'clear') { s += sun(16, 16, 7); }
+    if (k === 'part') { s += sun(21, 11, 5) + '<g transform="translate(-2 4)">' + cloud + '</g>'; }
+    if (k === 'cloud') { s += cloud; }
+    if (k === 'fog') { s += '<g stroke="#dfe9ec" stroke-width="2.500" stroke-linecap="round"><path d="M6 10h18M9 16h18M5 22h18"/></g>'; }
+    if (k === 'rain' || k === 'storm' || k === 'snow') {
+      s += '<g transform="translate(0 -5)">' + cloud + '</g>';
+      if (k === 'snow') { s += '<g fill="#fff"><circle cx="10" cy="23" r="1.800"/><circle cx="16" cy="27" r="1.800"/><circle cx="22" cy="23" r="1.800"/></g>'; }
+      else { s += '<g stroke="#6fc0ff" stroke-width="2.200" stroke-linecap="round"><path d="M11 21l-2 5M17 21l-2 5M23 21l-2 5"/></g>'; }
+      if (k === 'storm') { s += '<path d="M17 15l-4 7h4l-2 6 7-8h-4l2-5z" fill="#ffc94d"/>'; }
+    }
+    return s + '</svg>';
+  }
+
+  /* ---------- weather data ---------- */
+  function json(url) { return fetch(url).then(function (r) { if (!r.ok) { throw new Error('http'); } return r.json(); }); }
+  var loading = 0;
+  function weather() {
+    if (!S.place) { return; }
+    var p = S.place, id = ++loading;
+    json('https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon +
+      '&current=temperature_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,cloud_cover,precipitation,snow_depth' +
+      '&minutely_15=precipitation&forecast_minutely_15=14&hourly=temperature_2m,weather_code,is_day&forecast_hours=25' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset&forecast_days=6&timezone=auto&timeformat=unixtime')
+      .then(function (j) {
+        if (id !== loading) { return; }
+        j.got = Date.now(); j.place = p.name; W = j;
+        try { localStorage.setItem('nightstand2w', JSON.stringify(j)); } catch (e) {}
+        drawWeather();
+      }).catch(function () { if (id === loading) { drawWeather(); } });
+  }
+  function level(mmh) { return Math.min(1, Math.sqrt(mmh / 10)); }
+  function drawWeather() {
+    var now = Date.now() / 1000, i, h, html, lo, hi, D, d, n;
+    if (!W || W.place !== (S.place && S.place.name) || now - W.got / 1000 > 6 * 3600) {
+      text('temp', ''); text('desc', S.place ? 'No weather yet' : 'Choose your city'); text('more', S.place ? 'Check the Wi-Fi or the city in Settings' : 'Tap Settings and type it under City'); text('rainHead', '');
+      $('hours').innerHTML = ''; $('days').innerHTML = ''; drawGraph([]); W = null; layout(); return;
+    }
+    var c = W.current;
+    text('temp', Math.round(c.temperature_2m) + '°');
+    var cnow = cond(), wetNow = cnow.k === 'rain' || cnow.k === 'snow'; text('desc', wetNow && 'clear part cloud fog'.indexOf(kind(c.weather_code)) >= 0 ? (cnow.v < 2 ? 'Light ' + cnow.k : cnow.k === 'rain' ? 'Rain' : 'Snow') : names[c.weather_code] || '');
+    $('more').innerHTML = ''; [W.place + ', feels like ' + Math.round(c.apparent_temperature) + '°', 'Wind ' + Math.round(c.wind_speed_10m) + ' km/h',
+      now - W.got / 1000 > 3600 ? 'Last updated ' + fmtLong(new Date(W.got)) : ''].forEach(function (s) { var e = document.createElement('div'); e.textContent = s; $('more').appendChild(e); });
+
+    /* rain, next hours */
+    var pts = [], T = W.minutely_15.time, P = W.minutely_15.precipitation;
+    for (i = 0; i < T.length; i++) { if (T[i] >= now) { pts.push({ t: T[i] - 900, v: (P[i] || 0) * 4 }); } }
+    var anyRain = pts.some(function (q) { return q.v > 0; });
+    if (anyRain) { drawGraph(pts); }
+    var wet = pts.length && pts[0].v > 0, turn = null;
+    for (i = 1; i < pts.length; i++) { if ((pts[i].v > 0) !== wet) { turn = pts[i].t; break; } }
+    var hrs = pts.length ? Math.round((pts[pts.length - 1].t - now) / 3600) : 0;
+    text('rainHead', !pts.length ? 'Waiting for new rain data' : wet ? (turn ? 'Dry again around ' + fmtLong(new Date(turn * 1000)) : 'Rain for the next ' + hrs + ' hours') :
+      (turn ? 'Rain from around ' + fmtLong(new Date(turn * 1000)) : 'Dry for the next ' + hrs + ' hours'));
+
+    /* every second hour */
+    html = ''; n = 0; h = W.hourly; var line = [];
+    for (i = 0; i < h.time.length && n < 7; i++) {
+      if (h.time[i] <= now) { continue; }
+      if (n && (h.time[i] - lo) < 7200) { continue; }
+      lo = h.time[i]; d = new Date(lo * 1000); if (n < 5 || $('app').offsetWidth >= 700) { line.push(h.temperature_2m[i]); }
+      html += '<div' + (n > 4 ? ' class="x"' : '') + '><span class="soft">' + (S.h24 === '1' ? pad(d.getHours()) + ':00' : (d.getHours() % 12 || 12) + (d.getHours() < 12 ? ' AM' : ' PM')) + '</span>' + icon(+h.weather_code[i], h.is_day[i]) + '<b>' + Math.round(h.temperature_2m[i]) + '°</b></div>'; n++;
+    }
+    $('hours').innerHTML = html;
+    if (!anyRain) { drawLine(line); }
+
+    /* days */
+    D = W.daily; lo = Math.min.apply(null, D.temperature_2m_min); hi = Math.max.apply(null, D.temperature_2m_max); html = '';
+    var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() / 1000; n = 0;
+    for (i = 0; i < D.time.length && n < 5; i++) {
+      if (D.time[i] < today - 43200) { continue; }
+      var a = D.temperature_2m_min[i], b = D.temperature_2m_max[i], sp = Math.max(1, hi - lo), mm = D.precipitation_sum[i];
+      html += '<div class="d"><span class="n">' + (n ? new Date(D.time[i] * 1000 + 43200000).toLocaleDateString(undefined, { weekday: 'short' }) : 'Today') + '</span>' + icon(+D.weather_code[i], 1) +
+        '<span class="w">' + (mm >= 0.1 ? (mm < 10 ? mm.toFixed(1) : Math.round(mm)) + ' mm' : '') + '</span><span class="lo">' + Math.round(a) + '°</span><span class="t"><i style="left:' + (100 * (a - lo) / sp) + '%;width:' + Math.max(4, 100 * (b - a) / sp) + '%"></i></span><span class="hi">' + Math.round(b) + '°</span></div>'; n++;
+    }
+    $('days').innerHTML = html; layout();
+  }
+  function drawLine(v) {
+    var c = $('graph'), r = Math.min(2, window.devicePixelRatio || 1), w = c.offsetWidth, h = c.offsetHeight, g = c.getContext('2d'), i, n = v.length;
+    c.width = w * r; c.height = h * r; g.scale(r, r); if (!w || n < 2) { return; }
+    var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sp = Math.max(3, hi - lo), mid = (lo + hi) / 2;
+    function X(i) { return w * (i + 0.5) / n; } function Y(t) { return h * 0.5 - (t - mid) / sp * h * 0.52; }
+    function path() { g.lineTo(X(0), Y(v[0])); for (i = 1; i < n; i++) { var m = (X(i - 1) + X(i)) / 2; g.bezierCurveTo(m, Y(v[i - 1]), m, Y(v[i]), X(i), Y(v[i])); } }
+    var fl = g.createLinearGradient(0, 0, 0, h); fl.addColorStop(0, 'rgba(255,211,107,.34)'); fl.addColorStop(1, 'rgba(255,211,107,0)');
+    g.beginPath(); g.moveTo(X(0), h); path(); g.lineTo(X(n - 1), h); g.closePath(); g.fillStyle = fl; g.fill();
+    g.beginPath(); path(); g.strokeStyle = '#ffd36b'; g.lineWidth = 3; g.lineCap = 'round'; g.stroke();
+    g.fillStyle = '#ffd36b'; for (i = 0; i < n; i++) { g.beginPath(); g.arc(X(i), Y(v[i]), 4.5, 0, 7); g.fill(); }
+  }
+  function drawGraph(p) {
+    var c = $('graph'), r = Math.min(2, window.devicePixelRatio || 1), w = c.offsetWidth, h = c.offsetHeight, g = c.getContext('2d'), i;
+    c.width = w * r; c.height = h * r; g.scale(r, r); if (!w || p.length < 2) { return; }
+    var base = h - 24, left = 74, top = 6, t0 = p[0].t, t1 = p[p.length - 1].t;
+    function X(t) { return left + (w - left - 8) * (t - t0) / (t1 - t0); } function Y(v) { return base - (base - top) * level(v); }
+    g.font = '500 14px "Avenir Next",Inter,sans-serif'; g.textBaseline = 'middle'; g.lineWidth = 1;
+    [[0.7, 'Light'], [3, 'Moderate'], [8, 'Heavy']].forEach(function (l) {
+      g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText(l[1], 0, Y(l[0])); g.strokeStyle = 'rgba(255,255,255,.14)';
+      g.beginPath(); g.moveTo(left, Y(l[0]) + 0.5); g.lineTo(w, Y(l[0]) + 0.5); g.stroke();
+    });
+    g.beginPath(); g.moveTo(X(t0), base); g.lineTo(X(t0), Y(p[0].v));
+    for (i = 1; i < p.length; i++) { var m = (X(p[i - 1].t) + X(p[i].t)) / 2; g.bezierCurveTo(m, Y(p[i - 1].v), m, Y(p[i].v), X(p[i].t), Y(p[i].v)); }
+    g.lineTo(X(t1), base); g.closePath(); var fl = g.createLinearGradient(0, top, 0, base); fl.addColorStop(0, '#9fdcff'); fl.addColorStop(1, '#2f8fe0'); g.fillStyle = fl; g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(left, base + 0.5); g.lineTo(w, base + 0.5); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.7)';
+    for (i = 0; i < p.length; i++) {
+      var d = new Date(p[i].t * 1000), x = X(p[i].t);
+      if (d.getMinutes() % (w < 420 ? 60 : 30) === 0) { g.textAlign = x > w - 26 ? 'right' : x < left + 20 ? 'left' : 'center'; g.fillText(fmt(d), x > w - 26 ? w : x, h - 9); }
+    }
+    g.textAlign = 'left';
+  }
+
+  /* ---------- sun and moon: real position and phase for this place ---------- */
+  var RAD = Math.PI / 180;
+  function eq(l, b) { var e = RAD * 23.4397; return { ra: Math.atan2(Math.sin(l) * Math.cos(e) - Math.tan(b) * Math.sin(e), Math.cos(l)), dec: Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l)) }; }
+  function moonAt(sec) {
+    var d = sec / 86400 - 10957.5, M = RAD * (357.5291 + 0.98560028 * d), C = RAD * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M)), s = eq(M + C + RAD * 102.9372 + Math.PI, 0);
+    var L = RAD * (218.316 + 13.176396 * d), Mm = RAD * (134.963 + 13.064993 * d), F = RAD * (93.272 + 13.229350 * d), D2 = RAD * 2 * (297.850 + 12.190749 * d), sn = Math.sin, m = eq(L + RAD * (6.289 * sn(Mm) + 1.274 * sn(D2 - Mm) + 0.658 * sn(D2) + 0.214 * sn(2 * Mm) - 0.186 * sn(M) - 0.114 * sn(2 * F) + 0.059 * sn(D2 - 2 * Mm) + 0.057 * sn(D2 - Mm - M) + 0.053 * sn(D2 + Mm) + 0.046 * sn(D2 - M) + 0.041 * sn(Mm - M) - 0.035 * sn(D2 / 2) - 0.031 * sn(Mm + M)), RAD * (5.128 * sn(F) + 0.281 * sn(Mm + F) + 0.278 * sn(Mm - F) + 0.173 * sn(D2 - F) + 0.055 * sn(D2 + F - Mm) + 0.046 * sn(D2 - F - Mm))), dist = 385001 - 20905 * Math.cos(Mm) - 3699 * Math.cos(D2 - Mm) - 2956 * Math.cos(D2);
+    var phi = Math.acos(Math.sin(s.dec) * Math.sin(m.dec) + Math.cos(s.dec) * Math.cos(m.dec) * Math.cos(s.ra - m.ra)), inc = Math.atan2(149598000 * Math.sin(phi), dist - 149598000 * Math.cos(phi));
+    var ang = Math.atan2(Math.cos(s.dec) * Math.sin(s.ra - m.ra), Math.sin(s.dec) * Math.cos(m.dec) - Math.cos(s.dec) * Math.sin(m.dec) * Math.cos(s.ra - m.ra));
+    var lat = RAD * (S.place ? S.place.lat : 52.5), lon = RAD * (S.place ? S.place.lon : 6), H = RAD * (280.16 + 360.9856235 * d) + lon - m.ra;
+    var az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(lat) - Math.tan(m.dec) * Math.cos(lat)), alt = Math.asin(Math.sin(lat) * Math.sin(m.dec) + Math.cos(lat) * Math.cos(m.dec) * Math.cos(H));
+    var q = Math.atan2(Math.sin(H), Math.tan(lat) * Math.cos(m.dec) - Math.sin(m.dec) * Math.cos(H)), chi = ang - q;
+    return { q: q, alt: alt / RAD, az: az / RAD, f: (1 + Math.cos(inc)) / 2, ph: 0.5 + 0.5 * inc * (ang < 0 ? -1 : 1) / Math.PI, rot: Math.atan2(-Math.cos(chi), -Math.sin(chi)) };
+  }
+  function moonName(p) { return p < 0.02 || p > 0.98 ? 'New moon' : p < 0.23 ? 'Waxing crescent moon' : p < 0.27 ? 'Half moon, growing' : p < 0.46 ? 'Almost full moon, growing' : p <= 0.54 ? 'Full moon' : p < 0.73 ? 'Moon past full, shrinking' : p < 0.77 ? 'Half moon, shrinking' : 'Waning crescent moon'; }
+  function moonNext(from, up) { /* next rise or set, in 4 minute steps; 0.125 allows for refraction and the nearness of the moon */
+    var t, a = moonAt(from).alt - 0.125, b; for (t = from + 240; t < from + 100000; t += 240) { b = moonAt(t).alt - 0.125; if (up ? a <= 0 && b > 0 : a > 0 && b <= 0) { return t - 240 * b / (b - a); } a = b; } return 0;
+  }
+  function clockAt(sec) { var d = new Date(sec * 1000), n = new Date(); return fmtLong(d) + (d.getDate() === n.getDate() ? '' : ' tomorrow'); }
+  function moonLine() {
+    var c = cond(), m = c.moon || moonAt(c.t), n = moonName(m.ph === undefined ? 0.5 : m.ph), r;
+    if (n === 'New moon') { return 'New moon, a dark night'; }
+    if (m.alt > 0.13) { return n + (sunAlt(c.t) > -4 ? ', up in the sky' : c.cc > 85 || 'rain storm snow fog'.indexOf(c.k) >= 0 ? ', hidden by the clouds' : ', shining now'); }
+    r = moonNext(c.t, true); return n + (r ? ', rises at ' + clockAt(r) : '');
+  }
+  function drawMoon(g, x, y, R, m, a) {
+    var i, p, tx = (1 - 2 * m.f) * R; g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(m.rot);
+    g.fillStyle = 'rgba(190,205,235,.13)'; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
+    g.beginPath(); for (i = 0; i <= 40; i++) { p = -Math.PI / 2 + Math.PI * i / 40; g.lineTo(R * Math.cos(p), R * Math.sin(p)); }
+    for (i = 40; i >= 0; i--) { p = -Math.PI / 2 + Math.PI * i / 40; g.lineTo(tx * Math.cos(p), R * Math.sin(p)); }
+    g.closePath(); g.fillStyle = '#f5f2e3'; g.fill(); g.clip(); g.fillStyle = 'rgba(150,158,176,.34)';
+    [[-0.32, -0.27, 0.24], [0.23, 0.14, 0.27], [-0.18, 0.42, 0.18], [0.42, -0.4, 0.14], [0.1, -0.55, 0.12]].forEach(function (q) { g.beginPath(); g.arc(q[0] * R, q[1] * R, q[2] * R, 0, 7); g.fill(); });
+    g.restore();
+  }
+
+  /* ---------- what the scene should show right now ---------- */
+  var sim = null, simTimer = null;
+  function rainNow() { var i, m = W && W.minutely_15, n = Date.now() / 1000; if (m) { for (i = 0; i < m.time.length; i++) { if (m.time[i] >= n) { return (m.precipitation[i] || 0) * 4; } } } return 0; }
+  function cond() {
+    var c = W && W.current, code = c ? c.weather_code : 2, v = rainNow(), k = kind(code), cc = c && c.cloud_cover !== undefined ? c.cloud_cover : null, cold = c && c.temperature_2m < 0.5;
+    if (v >= 0.2 && 'clear part cloud fog'.indexOf(k) >= 0) { k = cold ? 'snow' : 'rain'; }
+    if (!v && (k === 'rain' || k === 'storm' || k === 'snow')) { v = (code === 65 || code === 82 || code === 75 || code === 86) ? 7 : (code === 63 || code === 81 || code === 73 || code >= 95) ? 2.5 : 0.6; }
+    var o = { k: k, v: v, wind: c ? c.wind_speed_10m : 10, cc: cc === null ? { clear: 10, part: 45 }[k] || 95 : cc, white: k === 'snow' || !!(c && c.snow_depth > 0.01), t: Date.now() / 1000 };
+    if (k === 'rain' || k === 'storm' || k === 'snow') { o.cc = Math.max(o.cc, 60); }
+    if (sim) { for (var q in sim) { o[q] = sim[q]; } }
+    return o;
+  }
+
+  /* ---------- tide ---------- */
+  var PORTS = { Eemshaven: [53.5, 6.75], Lauwersoog: [53.45, 6.15], Harlingen: [53.2, 5.3], 'Den Helder': [52.95, 4.65], IJmuiden: [52.47, 4.45], Scheveningen: [52.12, 4.18], 'Katwijk (near Leiden)': [52.21, 4.33], 'Hoek van Holland': [51.99, 3.98], Vlissingen: [51.43, 3.45] };
+  var Sea = null; try { Sea = JSON.parse(localStorage.getItem('nightstand2s') || 'null'); } catch (e) {}
+  function loadSea() {
+    var port = S.port, p = PORTS[port]; if (!p) { Sea = null; drawSeaText(); return; }
+    json('https://marine-api.open-meteo.com/v1/marine?latitude=' + p[0] + '&longitude=' + p[1] + '&hourly=sea_level_height_msl,wave_height,sea_surface_temperature&past_days=1&forecast_days=3&timezone=auto&timeformat=unixtime').then(function (j) {
+      if (port !== S.port) { return; } var h = j.hourly;
+      Sea = { port: port, t: h.time, h: h.sea_level_height_msl, w: h.wave_height, c: h.sea_surface_temperature, got: Date.now() };
+      try { localStorage.setItem('nightstand2s', JSON.stringify(Sea)); } catch (e) {} drawSeaText(); backKey = ''; if (seaOpen) { drawSea(); }
+    }).catch(function () { drawSeaText(); });
+  }
+  function seaOK() { var n = Date.now() / 1000; return Sea && Sea.port === S.port && Sea.h[0] !== null && n > Sea.t[1] && n < Sea.t[Sea.t.length - 4]; }
+  function at(a, sec) { var i = (sec - Sea.t[0]) / 3600, j = Math.floor(i), f = i - j, p0 = a[Math.max(0, j - 1)], p1 = a[j], p2 = a[j + 1], p3 = a[Math.min(a.length - 1, j + 2)]; return p1 + 0.5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0))); }
+  function tides(from, n) { /* next highs and lows. The coast of Holland has double low waters, so a turn only counts when nothing within 4.5 hours beats it */
+    var o = [], s = 360, t, a = at(Sea.h, from - s), b = at(Sea.h, from), c, t0 = Sea.t[1], end = Sea.t[Sea.t.length - 3];
+    function top(q, h, sg) { var z, y; for (z = Math.max(t0, q - 16200); z <= Math.min(end, q + 16200); z += 900) { y = at(Sea.h, z); if ((y - h) * sg > 0.004) { return false; } } return true; }
+    for (t = from; t < end && o.length < n; t += s) { c = at(Sea.h, t + s); if (b > a && b >= c && top(t, b, 1)) { o.push({ t: t, h: b, hi: true }); } if (b < a && b <= c && top(t, b, -1)) { o.push({ t: t, h: b, hi: false }); } a = b; b = c; }
+    return o.filter(function (q, i) { return !i || o[i - 1].hi !== q.hi; });
+  }
+  function tideLevel() { if (sim && sim.tide !== undefined) { return sim.tide; } if (!seaOK()) { return 0.55; } var lo = Math.min.apply(null, Sea.h), hi = Math.max.apply(null, Sea.h); return Math.max(0, Math.min(1, (at(Sea.h, Date.now() / 1000) - lo) / Math.max(0.3, hi - lo))); }
+  function tideLine() { var n = tides(Date.now() / 1000, 1)[0]; return n ? (n.hi ? 'Tide rising, high at ' : 'Tide falling, low at ') + fmtLong(new Date(n.t * 1000)) : ''; }
+  function drawSeaText() { text('tideText', S.port === 'none' || !seaOK() ? '' : tideLine() + ', ' + S.port.replace(/ \(.*/, '')); text('moonText', moonLine()); text('nmoon', $('moonText').textContent); }
+  var seaOpen = false;
+  function openSea() { seaOpen = true; show('seaSheet', true); drawSea(); bodyClass(); seLayout(); tip(); }
+  function closeSea() { if (!seaOpen) { return; } seaOpen = false; show('seaSheet', false); backKey = ''; bodyClass(); seLayout(); }
+  function drawSea() {
+    var c = $('seaGraph'), r = Math.min(2, window.devicePixelRatio || 1), w = c.offsetWidth, h = c.offsetHeight, g = c.getContext('2d'), now = Date.now() / 1000, i, t, d;
+    var su = sunTimes(now), m = moonAt(now), near = Math.min(Math.abs(m.ph - 0.5), m.ph, 1 - m.ph) * 29.53, ok = seaOK(), mid = new Date(), mr, ms, city = S.place ? S.place.name : 'your city';
+    mid.setHours(0, 0, 0, 0); mid = mid.getTime() / 1000; mr = moonNext(mid, true); ms = moonNext(mid, false); if (mr > mid + 86400) { mr = 0; } if (ms > mid + 86400) { ms = 0; }
+    function fact(a, b) { return '<div><span>' + a + '</span><b>' + b + '</b></div>'; }
+    text('seaHead', S.port === 'none' ? 'The sea' : S.port.replace(/ \(.*/, '')); text('seaSub', ok ? tideLine() : S.port === 'none' ? 'Choose a place to see its tide' : 'No tide data yet');
+    $('seaFacts').innerHTML = (ok ? fact('Waves', at(Sea.w, now).toFixed(1) + ' m') + fact('Water', Math.round(at(Sea.c, now)) + '°') : '') + fact('Sunrise', fmtLong(new Date(su[0] * 1000))) + fact('Sunset', fmtLong(new Date(su[1] * 1000))) + (mr ? fact('Moonrise', fmtLong(new Date(mr * 1000))) : '') + (ms ? fact('Moonset', fmtLong(new Date(ms * 1000))) : '');
+    text('seaNote', moonLine() + (ok && near < 3 ? '. High and low tide are far apart these days' : ok && near > 5.5 ? '. High and low tide are close together these days' : '') + '. Sky, sun and moon follow ' + city + '. The tide is calculated by a sea model (Open-Meteo.com, Copernicus Marine), so do not use it for swimming, walking on the flats or sailing.');
+    if (!ok) { $('seaList').innerHTML = ''; c.width = 1; return; }
+    $('seaList').innerHTML = tides(now, 4).map(function (q) { var D = new Date(q.t * 1000), same = D.getDate() === new Date().getDate(); return '<div><span class="soft">' + (q.hi ? 'High' : 'Low') + (same ? ' today' : ' ' + D.toLocaleDateString(undefined, { weekday: 'short' })) + '</span><b>' + fmtLong(D) + '</b><span class="soft">' + (q.h >= 0 ? '+' : '−') + Math.abs(q.h).toFixed(1) + ' m</span></div>'; }).join('');
+    c.width = w * r; c.height = h * r; g.scale(r, r); var a = now - 6 * 3600, b = Math.min(now + 24 * 3600, Sea.t[Sea.t.length - 3]), lo = 9, hi = -9;
+    a = Math.max(a, Sea.t[1]); for (t = a; t <= b; t += 900) { d = at(Sea.h, t); lo = Math.min(lo, d); hi = Math.max(hi, d); }
+    function X(q) { return w * (q - a) / (b - a); } function Y(q) { return 30 + (h - 68) * (hi - q) / (hi - lo); }
+    var fl = g.createLinearGradient(0, 20, 0, h - 26); fl.addColorStop(0, 'rgba(94,190,226,.85)'); fl.addColorStop(1, 'rgba(24,92,130,.5)');
+    g.beginPath(); g.moveTo(0, h - 26); for (t = a; t <= b; t += 900) { g.lineTo(X(t), Y(at(Sea.h, t))); } g.lineTo(w, h - 26); g.closePath(); g.fillStyle = fl; g.fill();
+    g.beginPath(); for (t = a; t <= b; t += 900) { g.lineTo(X(t), Y(at(Sea.h, t))); } g.strokeStyle = '#d6f4ff'; g.lineWidth = 2.5; g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '500 15px "Avenir Next",Inter,sans-serif'; g.textAlign = 'center';
+    d = new Date(a * 1000); d.setMinutes(0, 0, 0); for (t = d.getTime() / 1000; t < b; t += 3600) { i = new Date(t * 1000).getHours(); if (i % (w < 500 ? 6 : 3) === 0 && X(t) > 26 && X(t) < w - 26) { g.fillText(fmt(new Date(t * 1000)), X(t), h - 6); } }
+    g.strokeStyle = 'rgba(255,211,107,.7)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(now), 18); g.lineTo(X(now), h - 26); g.stroke();
+    g.fillStyle = '#ffd36b'; g.beginPath(); g.arc(X(now), Y(at(Sea.h, now)), 8, 0, 7); g.fill(); g.fillText('Now', X(now), 13);
+  }
+
+  /* ---------- the landscape ---------- */
+  var bc = $('back'), sc = $('scene'), G = sc.getContext('2d'), sw = 0, sh = 0, hy = 0, ST = 66, FR = 1, BR = 1, sceneKey = '', backKey = '', drops = [], clouds = [], stars = [], rings = [], angle = 0.4, puffs = [], ink = '#0b2230', lit = 0, glint = '#fff', foam = '#fff', wl = 0, C = null, bolt = 0, nextBolt = 0;
+  function css(a, o) { return 'rgba(' + Math.round(a[0]) + ',' + Math.round(a[1]) + ',' + Math.round(a[2]) + ',' + (o === undefined ? 1 : o) + ')'; }
+  function arr(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function sunTimes(now) {
+    var D = W && W.daily, i, n = new Date(now * 1000), m = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() / 1000;
+    if (D) { for (i = 0; i < D.sunrise.length; i++) { if (D.sunrise[i] >= m && D.sunrise[i] < m + 86400) { return [D.sunrise[i], D.sunset[i]]; } } }
+    return [m + 7.5 * 3600, m + 18.5 * 3600];
+  }
+  function shoreY(x) { return Math.max(hy + 1.5, wl + (wl - hy) * 0.16 * (Math.sin(x / 88) + 0.6 * Math.sin(x / 31 + 1))); }
+  function layout() {
+    var w = $('app').offsetWidth, top = $('land').offsetTop, h = Math.max(top + $('land').offsetHeight, $('day').offsetHeight), i; if (!w || !top) { return; }
+    C = cond(); var key = [w, top, h, C.k, Math.round(C.v * 2), Math.round(C.cc / 12), C.white].join(); if (key === sceneKey) { return; }
+    sceneKey = key; backKey = ''; sw = w; sh = h; hy = Math.round(top - ST);
+    var dpr = window.devicePixelRatio || 1; BR = Math.min(2, dpr); FR = Math.min(1.5, dpr);
+    sc.width = sw * FR; sc.height = (hy + ST) * FR; sc.style.width = sw + 'px'; sc.style.height = (hy + ST) + 'px';
+    clouds = []; drops = []; stars = []; rings = [];
+    var nc = Math.round(C.cc / 100 * 9 * Math.max(0.7, Math.min(1.3, sw / 1024))), wet = C.k === 'rain' || C.k === 'storm' || C.k === 'snow', nd = wet ? Math.round(Math.min(190, 26 + 58 * Math.sqrt(C.v)) * Math.max(0.55, Math.min(1.2, sw / 1024))) : 0;
+    for (i = 0; i < nc; i++) { clouds.push({ x: ((i * 0.37 + 0.55) % 1) * (sw + 300) - 200, y: hy * ((i * 0.31 + 0.12) % 0.5), s: 0.75 + (i % 3) * 0.4, p: i % 2 }); }
+    for (i = 0; i < nd; i++) { drops.push({ x: Math.random() * sw, y: Math.random() * hy, v: 0.7 + Math.random() * 0.6 }); }
+    for (i = 0; i < 110; i++) { stars.push([((i * 0.618) % 1) * sw, ((i * 0.381 + i * i * 0.013) % 1) * hy * 0.85, i % 6 ? 0.7 : 1.3]); }
+    if (wet && C.k !== 'snow') { for (i = 0; i < nd / 6; i++) { rings.push({ x: Math.random() * sw, y: Math.random(), a: Math.random() }); } }
+    if (SE) { seLayout(); }
+  }
+  function makePuff(shape, top, base) {
+    var c = document.createElement('canvas'), q, i, e, g; c.width = 560; c.height = 230; q = c.getContext('2d');
+    for (i = 0; i < shape.length; i++) { e = shape[i]; g = q.createRadialGradient(e[0], e[1], e[2] * 0.55, e[0], e[1], e[2]); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = g; q.fillRect(e[0] - e[2], e[1] - e[2], e[2] * 2, e[2] * 2); }
+    q.globalCompositeOperation = 'source-in'; g = q.createLinearGradient(0, 20, 0, 200); g.addColorStop(0, css(top)); g.addColorStop(1, css(base)); q.fillStyle = g; q.fillRect(0, 0, 560, 230); return c;
+  }
+  function trees(g, y, h, step, seed) { var x; g.beginPath(); g.moveTo(0, y + 2); for (x = 0; x <= sw + step; x += step) { g.lineTo(x, y - h * (0.62 + 0.22 * Math.sin(x / 57 + seed) + 0.12 * Math.sin(x / 19 + seed * 2) + 0.1 * Math.sin(x / 6.1))); } g.lineTo(sw, y + 2); g.closePath(); g.fill(); }
+  function shore(g, far, near, bank, day) { /* everything on the dyke except the mill; drawn upright and mirrored */
+    var i, f = sw * 0.8, z = Math.min(1, sw / 900), x = sw * 0.49;
+    g.fillStyle = css(far, 0.55); trees(g, hy, 26, 3, 1);
+    g.beginPath(); g.moveTo(x - 5, hy); g.lineTo(x - 5, hy - 34); g.lineTo(x, hy - 58); g.lineTo(x + 5, hy - 34); g.lineTo(x + 5, hy - 17); g.lineTo(x + 26, hy - 17); g.lineTo(x + 31, hy); g.fill();
+    g.fillStyle = css(arr(far, near, 0.5)); trees(g, hy, 13, 2, 4);
+    g.save(); g.translate(f, hy - 6); g.scale(z, z); g.fillStyle = css(near);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -15); g.lineTo(-5, -14); g.lineTo(16, -45); g.lineTo(78, -45); g.lineTo(99, -14); g.lineTo(94, -15); g.lineTo(94, 0); g.fill(); g.fillRect(24, -55, 7, 12);
+    for (i = 0; i < 5; i++) { g.beginPath(); g.ellipse(118 + i * 15, -27 - (i % 3) * 4, 5.5, 29 + (i % 3) * 5, 0, 0, 7); g.fill(); }
+    if (C.white) { g.fillStyle = css(bank); g.beginPath(); g.moveTo(-5, -14); g.lineTo(16, -47); g.lineTo(78, -47); g.lineTo(99, -14); g.lineTo(84, -29); g.lineTo(60, -33); g.lineTo(34, -29); g.lineTo(12, -27); g.fill(); }
+    if (day < 0.5) { g.fillStyle = '#ffd071'; [12, 27, 60, 75].forEach(function (q) { g.fillRect(q, -12, 7, 7); }); }
+    g.restore(); g.fillStyle = css(bank);
+    g.beginPath(); g.moveTo(0, hy + 2); g.lineTo(0, hy - 5); g.bezierCurveTo(sw * 0.3, hy - 4, sw * 0.45, hy - 11, sw * 0.62, hy - 10); g.bezierCurveTo(sw * 0.8, hy - 9, sw * 0.9, hy - 5, sw, hy - 6); g.lineTo(sw, hy + 2); g.fill();
+  }
+  function drawBack() {
+    C = cond(); var now = C.t, s = sunTimes(now), k = C.k, i, x, y, p, R, gr, lvl = tideLevel();
+    var grey = Math.min(0.88, { clear: 0, part: 0.08, cloud: 0.5, rain: 0.6, storm: 0.85, snow: 0.5, fog: 0.72 }[k] + (k === 'rain' ? Math.min(0.18, C.v * 0.03) : 0));
+    function near1(t) { return Math.max(0, 1 - Math.abs(now - t) / 4200); }
+    var day = Math.max(0, Math.min(1, Math.min((now - s[0]) / 3600 + 0.5, (s[1] - now) / 3600 + 0.5))), glow = Math.max(near1(s[0]), near1(s[1])) * (1 - grey * 0.75); lit = day; wl = hy + 2 + (1 - lvl) * 32;
+    var a = arr([6, 12, 34], [17, 84, 150], day), m = arr([17, 34, 70], [74, 154, 204], day), b = arr([44, 72, 108], [186, 222, 230], day);
+    a = arr(a, arr([14, 20, 32], [62, 84, 104], day), grey); m = arr(m, arr([24, 33, 48], [104, 126, 142], day), grey); b = arr(b, arr([38, 50, 66], [166, 182, 188], day), grey);
+    a = arr(a, [42, 44, 104], glow * 0.75); m = arr(m, [178, 92, 124], glow * 0.7); b = arr(b, [255, 178, 104], glow * 0.95);
+    bc.width = sw * BR; bc.height = sh * BR; bc.style.width = sw + 'px'; bc.style.height = sh + 'px';
+    var g = bc.getContext('2d'); g.setTransform(BR, 0, 0, BR, 0, 0);
+    gr = g.createLinearGradient(0, 0, 0, hy); gr.addColorStop(0, css(a)); gr.addColorStop(0.58, css(m)); gr.addColorStop(1, css(b)); g.fillStyle = gr; g.fillRect(0, 0, sw, hy + 1);
+    var clear = Math.max(0, 1 - C.cc / 85); if (day < 0.35 && clear) { stars.forEach(function (q) { g.fillStyle = 'rgba(255,255,255,' + (q[2] > 1 ? 0.95 : 0.6) * (1 - day * 2.8) * Math.min(1, clear * 1.5) + ')'; g.beginPath(); g.arc(q[0], q[1], q[2], 0, 7); g.fill(); }); }
+    g.save(); g.beginPath(); g.rect(0, 0, sw, hy); g.clip(); var bx = null, warm = true;
+    function halo(r, c0, c1) { gr = g.createRadialGradient(x, y, r * 0.8, x, y, r * 8); gr.addColorStop(0, c0); gr.addColorStop(0.3, c1); gr.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = gr; g.fillRect(x - r * 8, y - r * 8, r * 16, r * 16); }
+    /* moon, wherever it really is */
+    var mo = C.moon || moonAt(now); if (mo.alt > -1 && (day < 0.6 || mo.f > 0.15) && k !== 'fog') {
+      x = sw * (0.745 + 0.225 * Math.max(-1, Math.min(1, mo.az / 125))); y = hy + 6 - Math.min(1, Math.max(0, mo.alt) / 62) * hy * 0.46; R = Math.max(17, Math.min(27, hy / 14));
+      p = (day > 0.5 ? 0.4 : 1) * (grey < 0.4 ? 1 : grey < 0.7 ? 0.42 : 0.2); g.globalAlpha = p; if (day < 0.5) { halo(R, 'rgba(214,226,255,' + (0.1 + 0.3 * mo.f) + ')', 'rgba(214,226,255,' + 0.12 * mo.f + ')'); bx = x; warm = false; } g.globalAlpha = 1; drawMoon(g, x, y, R, mo, p);
+    }
+    if (now > s[0] && now < s[1] && grey < 0.7) {
+      p = (now - s[0]) / (s[1] - s[0]); x = bx = sw * (0.44 + 0.52 * p); y = hy + 8 - Math.sin(Math.PI * p) * hy * 0.42; R = 30; warm = true; g.globalAlpha = grey < 0.4 ? 1 : 0.35;
+      halo(R, 'rgba(255,236,190,.75)', 'rgba(255,226,160,.24)'); if (grey < 0.55) { g.fillStyle = glow > 0.4 ? '#ffe2a0' : '#fff3cf'; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); } if (grey >= 0.4) { bx = null; }
+    }
+    g.restore();
+    /* sea, beach at low tide, and the forecast on the deep water below */
+    var deep = arr([5, 15, 25], [8, 40, 58], day), near = arr([7, 20, 28], [16, 58, 60], day); near = arr(near, [44, 32, 52], glow * 0.55); ink = css(arr(near, [4, 14, 20], 0.35));
+    var bank = C.white ? arr([92, 108, 130], [226, 234, 238], day) : arr(near, [30, 74, 52], day * 0.5), far = arr(b, near, 0.55), sand = arr(arr([34, 40, 50], [186, 164, 122], day), arr([30, 36, 44], [136, 132, 120], day), grey); sand = arr(sand, [168, 112, 96], glow * 0.5);
+    g.fillStyle = css(deep); g.fillRect(0, hy, sw, sh - hy);
+    gr = g.createLinearGradient(0, hy, 0, hy + 170); gr.addColorStop(0, css(arr(b, m, 0.35), 0.85)); gr.addColorStop(0.3, css(arr(m, a, 0.4), 0.55)); gr.addColorStop(1, css(a, 0)); g.fillStyle = gr; g.fillRect(0, hy, sw, 170);
+    if (bx !== null) { gr = g.createLinearGradient(0, wl, 0, wl + 60); gr.addColorStop(0, warm ? 'rgba(255,232,180,.6)' : 'rgba(226,234,255,.42)'); gr.addColorStop(1, 'rgba(255,232,180,0)'); g.fillStyle = gr; for (i = 0; i < 10; i++) { p = 36 - i * 2.6; g.fillRect(bx - p + (i % 2 ? 5 : -4), wl + 4 + i * 5, p * 2, 2); } }
+    g.save(); g.globalAlpha = 0.36; g.beginPath(); g.rect(0, wl, sw, 60); g.clip(); g.translate(0, wl + hy * 0.62); g.scale(1, -0.62); shore(g, far, near, bank, day); g.restore();
+    if (lvl < 0.97) {
+      g.beginPath(); g.moveTo(0, hy); for (x = 0; x <= sw + 8; x += 8) { g.lineTo(x, shoreY(x)); } g.lineTo(sw, hy); g.closePath();
+      gr = g.createLinearGradient(0, hy, 0, hy + 38); gr.addColorStop(0, css(sand)); gr.addColorStop(1, css(arr(sand, m, 0.45))); g.fillStyle = gr; g.fill(); g.save(); g.clip();
+      g.fillStyle = css(arr(b, m, 0.4), 0.5); for (i = 0; i < 9; i++) { g.beginPath(); g.ellipse(((i * 0.618 + 0.1) % 1) * sw, hy + 9 + (i * 7) % 24, 22 + (i * 17) % 46, 1.6 + i % 3, 0, 0, 7); g.fill(); } g.restore();
+    }
+    shore(g, far, near, bank, day);
+    /* a row of beach posts shows how deep the water is */
+    for (i = 0; i < 11; i++) { p = i / 10; x = sw * (0.045 + 0.16 * p); y = hy + 3 + p * 52; R = 9 + p * 17; var dp = Math.max(0, y - wl) * 0.34, bot = y - Math.min(R - 4, dp); g.fillStyle = ink; g.fillRect(x, y - R, 3 + p * 3, bot - y + R); if (dp > 0) { g.globalAlpha = 0.3; g.fillRect(x, bot, 3 + p * 3, (bot - y + R) * 0.6); g.globalAlpha = 1; } }
+    gr = g.createLinearGradient(0, hy + ST - 26, 0, hy + ST + 60); gr.addColorStop(0, css(deep, 0)); gr.addColorStop(0.5, css(deep, 0.7)); gr.addColorStop(1, css(deep, 0.85)); g.fillStyle = gr; g.fillRect(0, hy + ST - 26, sw, sh);
+    glint = css(arr(b, [255, 255, 255], 0.3), 0.35); foam = css(arr(b, [255, 255, 255], 0.75));
+    var ct = arr(arr([92, 106, 136], [255, 255, 255], day), [255, 206, 178], glow * 0.7), cb = arr(arr([40, 52, 78], [178, 204, 222], day), [196, 112, 130], glow * 0.7); cb = arr(cb, arr([34, 42, 56], [128, 146, 160], day), grey); ct = arr(ct, arr([62, 72, 90], [196, 208, 216], day), grey);
+    puffs = [makePuff([[110, 150, 70], [190, 112, 92], [285, 92, 90], [370, 122, 82], [450, 154, 62], [280, 158, 72], [195, 162, 62], [365, 164, 58]], ct, cb), makePuff([[90, 158, 50], [165, 128, 72], [255, 134, 66], [330, 108, 80], [420, 142, 68], [490, 164, 46], [250, 166, 54]], ct, cb)];
+  }
+  function sails(x, y, s) {
+    var i, j; G.save(); G.translate(x, y); G.rotate(angle); G.strokeStyle = ink;
+    for (i = 0; i < 4; i++) {
+      G.rotate(Math.PI / 2); G.lineWidth = 3 * s; G.beginPath(); G.moveTo(0, 0); G.lineTo(0, 90 * s); G.stroke();
+      G.lineWidth = 1.1; G.beginPath(); for (j = 0; j <= 9; j++) { G.moveTo(-3 * s, (18 + j * 7.8) * s); G.lineTo(14 * s, (18 + j * 7.8) * s); } G.moveTo(7.5 * s, 18 * s); G.lineTo(7.5 * s, 88 * s); G.moveTo(14 * s, 18 * s); G.lineTo(14 * s, 88 * s); G.stroke();
+      G.globalAlpha = 0.3; G.fillStyle = lit > 0.4 ? '#fff' : '#8fa0b4'; G.fillRect(1.5 * s, 18 * s, 12 * s, 70 * s); G.globalAlpha = 1;
+    }
+    G.fillStyle = ink; G.beginPath(); G.arc(0, 0, 4.5 * s, 0, 7); G.fill(); G.restore();
+  }
+  function tower(x, s) {
+    G.fillStyle = ink; G.beginPath(); G.moveTo(x - 27 * s, 0); G.lineTo(x - 22 * s, -46 * s); G.lineTo(x - 14 * s, -112 * s); G.lineTo(x + 14 * s, -112 * s); G.lineTo(x + 22 * s, -46 * s); G.lineTo(x + 27 * s, 0); G.fill();
+    G.beginPath(); G.moveTo(x - 17 * s, -110 * s); G.quadraticCurveTo(x - 16 * s, -134 * s, x + 2 * s, -134 * s); G.quadraticCurveTo(x + 18 * s, -132 * s, x + 18 * s, -110 * s); G.fill();
+    G.fillRect(x - 42 * s, -47 * s, 84 * s, 3.5 * s); G.strokeStyle = ink; G.lineWidth = 1.4; G.beginPath();
+    for (var i = -4; i <= 4; i++) { G.moveTo(x + i * 10 * s, -46 * s); G.lineTo(x + i * 10 * s, -56 * s); } G.moveTo(x - 41 * s, -56 * s); G.lineTo(x + 41 * s, -56 * s);
+    G.moveTo(x - 38 * s, -45 * s); G.lineTo(x - 23 * s, -28 * s); G.moveTo(x + 38 * s, -45 * s); G.lineTo(x + 23 * s, -28 * s); G.stroke();
+    G.fillStyle = lit < 0.5 ? '#ffd071' : 'rgba(255,255,255,.22)'; G.fillRect(x - 4 * s, -84 * s, 8 * s, 10 * s); G.fillRect(x - 5 * s, -32 * s, 10 * s, 12 * s);
+    if (C.white) { G.strokeStyle = 'rgba(240,246,250,.85)'; G.lineWidth = 3 * s; G.beginPath(); G.moveTo(x - 15 * s, -120 * s); G.quadraticCurveTo(x - 10 * s, -134 * s, x + 3 * s, -134 * s); G.quadraticCurveTo(x + 14 * s, -133 * s, x + 17 * s, -120 * s); G.stroke(); }
+  }
+  function boat(t, waves) { /* a flat-bottomed sailing boat: floats at high tide, rests on the sand at low tide */
+    var x = sw * (sw < 700 ? 0.5 : 0.4), y = hy + 25, dry = shoreY(x) > y + 1, a = dry ? 0.13 : Math.sin(t / 1100) * 0.025 * (1 + waves * 1.5), s = Math.max(0.8, Math.min(1.15, hy / 330));
+    G.save(); G.translate(x, y + (dry ? 0 : Math.sin(t / 900) * (0.8 + waves))); G.rotate(a); G.scale(s, s); G.fillStyle = ink; G.strokeStyle = ink;
+    G.beginPath(); G.moveTo(-27, -7); G.quadraticCurveTo(-24, 3, -14, 3); G.lineTo(15, 3); G.quadraticCurveTo(26, 2, 30, -10); G.quadraticCurveTo(4, -4, -27, -7); G.fill(); G.lineWidth = 1.8; G.beginPath(); G.moveTo(2, -5); G.lineTo(2, -52); G.stroke();
+    G.fillStyle = dry ? ink : lit > 0.4 ? 'rgba(250,240,222,.92)' : 'rgba(128,142,166,.85)';
+    if (dry) { G.fillRect(-22, -12, 24, 3.5); } else { G.beginPath(); G.moveTo(0, -50); G.quadraticCurveTo(-20, -30, -23, -11); G.lineTo(0, -9); G.fill(); G.beginPath(); G.moveTo(4, -47); G.quadraticCurveTo(16, -26, 25, -12); G.lineTo(4, -11); G.fill(); }
+    G.restore();
+  }
+  var last = 0, simShown = null;
+  function frame() {
+    var t = Date.now(), dt = Math.min(0.2, (t - last) / 1000), i, j, d, x, off = $('app').className === 'isnight' || lampOpen || radarOpen || (seaOpen && !seOn); last = t;
+    if (!off) { if (!SE) { seInit(); } seStep(); }
+    if (!off && seOn && C) { fxStep(t, dt); }
+    else if (!off && sw && hy > 0 && C && !(SE && t - seT0 < 9000)) {
+      var key = Math.floor(t / 120000) + ''; if (key !== backKey) { drawBack(); backKey = key; }
+      var k = C.k, wind = C.wind, waves = Math.min(2.2, seaOK() ? at(Sea.w, t / 1000) : wind / 30);
+      G.setTransform(FR, 0, 0, FR, 0, 0); G.clearRect(0, 0, sw, hy + ST);
+      G.save(); G.beginPath(); G.rect(0, 0, sw, hy - 14); G.clip(); G.globalAlpha = k === 'clear' || k === 'part' ? 0.5 : 0.45;
+      for (i = 0; i < clouds.length; i++) { d = clouds[i]; d.x += dt * (2 + wind * 0.25) * d.s; if (d.x > sw + 20) { d.x = -300 * d.s - 20; } G.drawImage(puffs[d.p], d.x, d.y, 300 * d.s, 123 * d.s); }
+      G.restore();
+      if (lit > 0.5 && (k === 'clear' || k === 'part' || k === 'cloud')) { G.strokeStyle = 'rgba(255,255,255,.85)'; G.lineWidth = 1.6; for (i = 0; i < 3; i++) { x = (t / 45 + i * 60 + (i % 2) * 25) % (sw * 1.6) - 60; d = hy * 0.72 + i * 9 + Math.sin(t / 1700 + i) * 6; j = 3 + 2.5 * Math.sin(t / 260 + i * 2); if (x < sw * 0.44) { continue; } G.beginPath(); G.moveTo(x - 9, d - j); G.quadraticCurveTo(x - 4, d - j - 2, x, d); G.quadraticCurveTo(x + 4, d - j - 2, x + 9, d - j); G.stroke(); } }
+      G.save(); G.beginPath(); G.rect(0, 0, sw, hy + 8); G.clip();
+      if (k === 'fog') { x = lit > 0.5 ? '188,200,208' : '84,98,116'; d = G.createLinearGradient(0, hy * 0.42, 0, hy + 8); d.addColorStop(0, 'rgba(' + x + ',0)'); d.addColorStop(0.75, 'rgba(' + x + ',.72)'); d.addColorStop(1, 'rgba(' + x + ',.5)'); G.fillStyle = d; G.fillRect(0, hy * 0.42, sw, hy); G.globalAlpha = 0.4; for (i = 0; i < 6; i++) { d = ((t / 90 + i * 330) % (sw + 700)) - 600; G.drawImage(puffs[i % 2], d, hy - 120 + (i % 3) * 26, 600, 130); } }
+      G.globalAlpha = 0.62; G.strokeStyle = '#dff1ff'; G.fillStyle = '#fff'; G.lineWidth = C.v > 4 ? 1.6 : 1.2; G.beginPath();
+      for (i = 0; i < drops.length; i++) {
+        d = drops[i];
+        if (k === 'snow') { d.y += dt * 46 * d.v; d.x += dt * (wind * 0.8 + 12 * Math.sin(t / 900 + i)); G.moveTo(d.x, d.y); G.arc(d.x, d.y, 1 + d.v, 0, 7); }
+        else { d.y += dt * 560 * d.v; d.x += dt * wind * 5; G.moveTo(d.x, d.y); G.lineTo(d.x - wind * 0.15, d.y - 16 * d.v); }
+        if (d.y > hy + 8) { d.y = -12; d.x = Math.random() * sw; } if (d.x > sw) { d.x -= sw; }
+      }
+      if (k === 'snow') { G.globalAlpha = 0.85; G.fill(); } else { G.stroke(); } G.restore();
+      if (k === 'storm') { /* soft, rare lightning */
+        if (t > nextBolt) { if (nextBolt) { bolt = t; } nextBolt = t + (sim ? 3500 : 11000) + Math.random() * (sim ? 3000 : 20000); }
+        d = (t - bolt) / 420; if (d < 1) { G.globalAlpha = (1 - d) * 0.85; G.strokeStyle = '#f4f0ff'; G.lineWidth = 2.2; G.beginPath(); x = sw * (0.45 + (bolt % 97) / 230); G.moveTo(x, 40); for (i = 1; i < 8; i++) { G.lineTo(x + ((bolt >> i) % 23) - 11 + i * 5, 40 + i * (hy - 60) / 8); } G.stroke(); G.globalAlpha = (1 - d) * 0.1; G.fillStyle = '#e8ecff'; G.fillRect(0, 0, sw, hy); G.globalAlpha = 1; }
+      }
+      /* moving water */
+      G.lineWidth = 1.3; for (j = 0; j < 5; j++) { G.globalAlpha = Math.min(0.75, 0.16 + waves * 0.2) * (1 - j * 0.13); G.strokeStyle = glint; G.beginPath(); for (x = -20 + ((t / 55 * (1 + waves * 0.4) + j * 97) % 150); x < sw; x += 150 + j * 16) { d = Math.max(shoreY(x), wl) + 7 + j * 9; if (d < hy + ST - 4) { G.moveTo(x, d); G.quadraticCurveTo(x + 26, d - 2 - waves * 2.6, x + 52, d); } } G.stroke(); }
+      G.globalAlpha = 0.75; G.strokeStyle = foam; G.lineWidth = 1 + Math.min(1.8, waves * 0.8); G.beginPath(); for (x = 0; x <= sw + 10; x += 10) { d = shoreY(x) + Math.sin(t / 1400 + x / 60) * (0.8 + waves * 0.9); if (x) { G.lineTo(x, d); } else { G.moveTo(x, d); } } G.stroke();
+      if (rings.length) { G.lineWidth = 1; G.strokeStyle = '#dff1ff'; for (i = 0; i < rings.length; i++) { d = rings[i]; d.a += dt * 1.5; if (d.a > 1) { d.a = 0; d.x = Math.random() * sw; d.y = Math.random(); } G.globalAlpha = 0.5 * (1 - d.a); G.beginPath(); G.ellipse(d.x, wl + 8 + d.y * (hy + ST - wl - 14), 1 + d.a * 8, 0.5 + d.a * 2.4, 0, 0, 7); G.stroke(); } }
+      G.globalAlpha = 1; boat(t, waves);
+      var ms = Math.max(0.55, Math.min(1.25, hy / 350, sw / 880)), mx = sw * (sw < 700 ? 0.74 : 0.64); angle += dt * Math.min(2.2, 0.06 + wind * 0.035);
+      G.save(); G.translate(0, hy - 7); tower(mx, ms); G.restore(); sails(mx, hy - 7 - 118 * ms, ms);
+    }
+    setTimeout(function () { requestAnimationFrame(frame); }, off ? 600 : seOn && drops.length ? 4 : seOn && seEvery < 50 ? 26 : 60);
+  }
+
+  /* ---------- radar player: map of the Netherlands, own speed, own timeline ---------- */
+  var radarOpen = false, RF = [], ri = 0, rPlay = true, rTimer = null, rBusy = false, rZoom = 1, rSrc = '', rBuf = 0, rTry = 0, NL = { w: 3.05, e: 7.45, n: 53.62, s: 50.68 };
+  function mx(lon) { return (lon + 180) / 360; } function my(lat) { var q = Math.sin(lat * RAD); return 0.5 - Math.log((1 + q) / (1 - q)) / (4 * Math.PI); }
+  function box() { var x0 = mx(NL.w), x1 = mx(NL.e), y0 = my(NL.n), y1 = my(NL.s), cx, cy, w = x1 - x0, h = y1 - y0; if (rZoom > 1 && S.place) { cx = mx(S.place.lon); cy = my(S.place.lat); w /= rZoom; h /= rZoom; x0 = Math.max(x0, Math.min(x1 - w, cx - w / 2)); y0 = Math.max(y0, Math.min(y1 - h, cy - h / 2)); } return { x: x0, y: y0, w: w, h: h }; }
+  function put(par, src, x0, y0, x1, y1, done) { var b = box(), i = new Image(); i.alt = ''; i.style.left = 100 * (x0 - b.x) / b.w + '%'; i.style.top = 100 * (y0 - b.y) / b.h + '%'; i.style.width = 100 * (x1 - x0) / b.w + 0.05 + '%'; i.style.height = 100 * (y1 - y0) / b.h + 0.05 + '%'; if (done) { i.onload = function () { done(true); }; i.onerror = function () { i.style.visibility = 'hidden'; done(false); }; } i.src = src; par.appendChild(i); }
+  function tiles(par, z, url, done) { var b = box(), n = Math.pow(2, z), x, y; for (x = Math.floor(b.x * n); x <= Math.floor((b.x + b.w) * n); x++) { for (y = Math.floor(b.y * n); y <= Math.floor((b.y + b.h) * n); y++) { if (done) { done.n++; } put(par, url(z, x, y), x / n, y / n, (x + 1) / n, (y + 1) / n, done && done.f); } } }
+  function drawMap() {
+    var m = $('rMap'), av = $('radarSheet'), b = box(), ratio = b.w / b.h, land = window.innerWidth > window.innerHeight, H = land ? window.innerHeight - 40 : window.innerHeight - 270, w = Math.min(H * ratio, land ? window.innerWidth - 330 : window.innerWidth - 24);
+    m.style.width = Math.floor(w) + 'px'; m.style.height = Math.floor(w / ratio) + 'px'; $('rTiles').innerHTML = '';
+    tiles($('rTiles'), rZoom > 1 ? 9 : 8, function (z, x, y) { return 'https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/' + z + '/' + x + '/' + y + '.png'; });
+    if (S.place) { $('rDot').style.left = 100 * (mx(S.place.lon) - b.x) / b.w + '%'; $('rDot').style.top = 100 * (my(S.place.lat) - b.y) / b.h + '%'; text('rDotName', S.place.name); $('rDotName').style.left = mx(S.place.lon) - b.x > b.w * 0.7 ? 'auto' : '16px'; $('rDotName').style.right = mx(S.place.lon) - b.x > b.w * 0.7 ? '16px' : 'auto'; }
+    $('rA').innerHTML = ''; $('rB').innerHTML = '';
+  }
+  function showFrame(i) {
+    var f = RF[i]; if (!f || rBusy) { return; } rBusy = true; ri = i; rBuf = 1 - rBuf;
+    var el = $(rBuf ? 'rB' : 'rA'), old = $(rBuf ? 'rA' : 'rB'), left = 0, ended = false, tm; el.innerHTML = ''; el.style.opacity = 0;
+    function swap() { if (ended) { return; } ended = true; clearTimeout(tm); el.style.opacity = 0.82; old.style.opacity = 0; rBusy = false; }
+    var d = { n: 0, f: function () { left++; if (left >= d.n) { swap(); } } }; tm = setTimeout(swap, 6000);
+    if (f.url) { d.n = 1; put(el, f.url, mx(0), my(54.8), mx(10), my(49.5), d.f); } else { d.n = 0; var tmp = { n: 0, f: d.f }; d = tmp; tiles(el, 7, function (z, x, y) { return f.host + f.path + '/256/' + z + '/' + x + '/' + y + '/2/1_1.png'; }, d); }
+    var min = Math.round((f.t - Date.now() / 1000) / 60); $('rSlide').value = i; text('rTime', fmtLong(new Date(f.t * 1000))); text('rAgo', Math.abs(min) < 4 ? 'Now' : min < 0 ? -min + ' min ago' : 'In ' + min + ' min');
+  }
+  function rStep() { clearTimeout(rTimer); if (!radarOpen) { return; } var end = ri >= RF.length - 1; if (rPlay && RF.length) { showFrame(end ? 0 : ri + 1); } rTimer = setTimeout(rStep, (ri >= RF.length - 1 ? 2600 : 0) + (S.rslow === '1' ? 1100 : 550)); }
+  function startRadar(list, src) { RF = list; rSrc = src; $('rSlide').max = list.length - 1; text('rNote', src); var n = Date.now() / 1000, i, b = 0; for (i = 0; i < list.length; i++) { if (Math.abs(list[i].t - n) < Math.abs(list[b].t - n)) { b = i; } } rPlay = true; text('rPlay', 'Pause'); $('rCtl').style.visibility = 'visible'; $('rGif').style.display = 'none'; showFrame(b); rTimer = setTimeout(rStep, 1800); }
+  function findFrames(o, depth) { /* the list is found by its shape, so small changes at Buienradar do not break it */
+    var k, r, i, out; if (!o || typeof o !== 'object' || depth > 5) { return null; }
+    if (o.length > 3 && typeof o[0] === 'object') { out = []; for (i = 0; i < o.length; i++) { var u = null, s = null; for (k in o[i]) { if (typeof o[i][k] === 'string') { if (/^https?:\/\/.+(png|image)/i.test(o[i][k])) { u = o[i][k]; } else if (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(o[i][k])) { s = s || o[i][k]; } } } if (u && s) { out.push({ url: u.replace(/^http:/, 'https:'), s: s }); } } if (out.length > 3) { return out; } }
+    for (k in o) { r = findFrames(o[k], depth + 1); if (r) { return r; } } return null;
+  }
+  function loadRadar() {
+    var id = ++rTry; clearTimeout(rTimer); RF = []; rBusy = false; text('rTime', ''); text('rAgo', 'Loading the radar'); text('rNote', ''); $('rCtl').style.visibility = 'hidden'; $('rGif').style.display = 'none'; $('rMap').style.display = 'block'; drawMap();
+    json('https://image-lite.buienradar.nl/3.0/metadata/RadarMapRainWebMercatorNl?history=6&forecast=24').then(function (j) {
+      if (id !== rTry) { return; } var f = findFrames(j, 0), n = Date.now() / 1000; if (!f) { throw new Error('shape'); }
+      function conv(z) { return f.map(function (q) { var a = q.s.replace(/(\.\d+)?(Z|[+-]\d\d:?\d\d)?$/, '').split(/[-T:]/), tz = /(Z|[+-]\d\d:?\d\d)$/.test(q.s); return { url: q.url, t: tz ? Date.parse(q.s) / 1000 : (z ? Date.UTC(a[0], a[1] - 1, a[2], a[3], a[4]) : new Date(a[0], a[1] - 1, a[2], a[3], a[4]).getTime()) / 1000 }; }); }
+      var u = conv(true), l = conv(false); f = Math.abs(u[0].t - n + 1800) < Math.abs(l[0].t - n + 1800) ? u : l; if (Math.abs(f[0].t - n) > 7200) { throw new Error('old'); }
+      startRadar(f, 'Radar by Buienradar.nl, map by PDOK');
+    }).catch(function () {
+      if (id !== rTry) { return; }
+      json('https://api.rainviewer.com/public/weather-maps.json').then(function (j) { if (id !== rTry) { return; } var p = j.radar.past; if (!p || p.length < 2) { throw new Error('none'); } startRadar(p.map(function (q) { return { host: j.host, path: q.path, t: q.time }; }), 'Radar by RainViewer (last two hours), map by PDOK'); })
+        .catch(function () { if (id !== rTry) { return; } $('rMap').style.display = 'none'; $('rGif').style.display = 'block'; $('rGif').onerror = function () { this.style.display = 'none'; text('rAgo', 'The radar could not load'); text('rNote', 'Check the Wi-Fi and network access, then open it again.'); }; $('rGif').src = 'https://image.buienradar.nl/2.0/image/animation/RadarMapRainNL?height=1024&width=1000&renderBackground=True&renderBranding=True&renderText=True&t=' + Math.floor(Date.now() / 300000); text('rAgo', 'Rain radar'); text('rNote', 'Radar by Buienradar.nl. The version with speed control is not available right now.'); });
+    });
+  }
+  function closeRadar() { radarOpen = false; rTry++; clearTimeout(rTimer); show('radarSheet', false); $('rA').innerHTML = $('rB').innerHTML = $('rTiles').innerHTML = ''; $('rGif').removeAttribute('src'); }
+
+  /* ---------- bedside lamp ---------- */
+  var dropDrag = null;
+  var LAMPS = [ /* name, colour, brightness, spread, effect: first the lamps, then the scenes */
+    ['Cozy', [255, 170, 86], 60, 0.75, ''], ['Reading', [255, 226, 180], 85, 1.7, ''], ['Study', [246, 249, 255], 100, 2.6, ''], ['Night light', [255, 58, 20], 14, 0.5, ''], ['Forest', [142, 205, 110], 45, 0.9, ''], ['Lavender', [186, 140, 255], 45, 0.9, ''], ['Rose', [255, 128, 142], 50, 0.9, ''], ['My colour', null, 60, 1, ''],
+    ['Candle', [255, 158, 70], 50, 0.5, 'candle'], ['Fireplace', [255, 98, 30], 60, 1, 'fire'], ['Sunset', [255, 112, 98], 60, 1, 'sunset'], ['Moonlight', [140, 172, 240], 60, 0.95, 'moon'], ['Northern lights', [70, 226, 168], 60, 1, 'aurora'], ['Live sea', [86, 164, 200], 60, 1, 'live']];
+  var lampOpen = false, lampOn = true, lampHide = null, lampTimer = null, lampEnd = 0, lampLen = 0, lampFx = null, fade = 1;
+  function hsl(h, s, l) { h /= 60; var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(h % 2 - 1)), m = l - c / 2, r = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x]; return [(r[0] + m) * 255, (r[1] + m) * 255, (r[2] + m) * 255]; }
+  function lampDef() { var i; for (i = 0; i < LAMPS.length; i++) { if (LAMPS[i][0] === S.lamp.name) { return LAMPS[i]; } } return LAMPS[0]; }
+  function lampColor() { var d = lampDef(), c = d[1] || hsl(S.lamp.hue, 1, 0.6); return arr(c, c[2] < 120 ? [255, 214, 160] : [255, 250, 244], S.lamp.white / 100); }
+  function paintLamp() {
+    var d = lampDef(); if (wakeOn) { LAMPS.forEach(function (q) { if (q[4] === 'sunset') { d = q; } }); } var c = wakeOn ? d[1] : lampColor(), L = lampOn || wakeOn ? lampBright() / 100 * fade : 0, sp = d[3] * (0.65 + 0.35 * L), fx = lampOn || wakeOn ? d[4] : '';
+    var hot = arr([10, 8, 8], arr(c, [255, 255, 255], 0.28 * L), Math.pow(L, 0.75)), mid = arr([9, 8, 9], c, Math.pow(L, 0.95) * Math.min(1, 0.55 + sp * 0.18)), out = arr([6, 6, 8], c, Math.pow(L, 1.3) * Math.min(0.96, 0.1 + sp * 0.33));
+    var at0 = fx === 'fire' ? '50% 108%' : '50% 43%';
+    $('lampWall').style.background = 'radial-gradient(circle at ' + at0 + ', ' + css(hot) + ' 0%, ' + css(arr(hot, mid, 0.7)) + ' ' + Math.round(14 + sp * 12) + '%, ' + css(arr(mid, out, 0.45)) + ' ' + Math.round(36 + sp * 18) + '%, ' + css(out) + ' ' + Math.round(66 + sp * 24) + '%)';
+    if (fx === 'sunset') { var dk = arr([4, 3, 6], [58, 16, 34], L), V = Math.pow(L, 0.4); $('lampWall').style.background = 'radial-gradient(circle at 50% 46%,' + css(arr(dk, [255, 226, 130], V)) + ' 0,' + css(arr(dk, arr(c, [255, 160, 60], 0.75), V)) + ' 15vmin,' + css(arr(dk, arr(c, [255, 78, 74], 0.5), V)) + ' 27vmin,' + css(arr(dk, [196, 44, 120], V)) + ' 35vmin,' + css(arr(dk, [120, 34, 100], V * 0.7)) + ' 37vmin,' + css(dk) + ' 62vmin)'; }
+    if (fx === 'aurora') { var st = ''; for (var q = 0; q < 26; q++) { st += 'radial-gradient(circle at ' + ((q * 61.8) % 100).toFixed(1) + '% ' + ((q * 38.1 + q * q * 1.3) % 70).toFixed(1) + '%,rgba(255,255,255,' + (0.85 * L).toFixed(2) + ') 0,rgba(255,255,255,0) ' + (q % 4 ? 2 : 3) + 'px),'; } $('lampWall').style.background = st + 'linear-gradient(180deg,#030812,' + css(arr([4, 8, 16], [14, 44, 62], L)) + ')'; }
+    $('aurora').style.display = fx === 'aurora' ? 'block' : 'none'; $('aurora').style.opacity = L;
+    $('flames').style.display = fx === 'fire' ? 'block' : 'none'; $('flames').style.opacity = Math.min(1, L * 1.4);
+    var scene = d[4] === 'fire' || d[4] === 'aurora' || d[4] === 'sunset' || (LE && (d[4] === 'moon' || d[4] === 'live')); $('rowHue').style.display = d[4] ? 'none' : ''; ['lampSvg', 'lTable', 'lPool'].forEach(function (q) { $(q).style.display = scene ? 'none' : 'block'; }); $('hills').style.display = d[4] === 'aurora' ? 'block' : 'none'; $('logs').style.display = d[4] === 'fire' ? 'block' : 'none';
+    $('lPool').style.background = 'radial-gradient(ellipse at 50% 0%,' + css(arr(c, [255, 255, 255], 0.25), 0.55 * L) + ',' + css(c, 0) + ' 68%)';
+    $('lClock').style.color = (out[0] * 0.3 + out[1] * 0.6 + out[2] * 0.1) > 120 && !scene ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.5)';
+    var glowOn = L, shade = arr([44, 40, 40], arr(c, [255, 255, 255], 0.45), glowOn ? 0.25 + 0.75 * Math.pow(glowOn, 0.6) : 0);
+    $('shTop').setAttribute('stop-color', css(arr(shade, c, 0.35))); $('shMid').setAttribute('stop-color', css(shade)); $('shLow').setAttribute('stop-color', css(arr(shade, [255, 255, 255], glowOn * 0.35)));
+    var body = arr([26, 28, 34], arr(c, [40, 60, 74], 0.62), 0.25 + 0.5 * L); $('lBase').setAttribute('fill', css(body)); $('lBase2').setAttribute('fill', css(arr(body, [255, 255, 255], 0.14 * L + 0.03)));
+    $('lTable').style.background = 'linear-gradient(180deg,' + css(arr([20, 15, 13], arr(c, [96, 58, 36], 0.55), 0.12 + 0.75 * L)) + ',' + css(arr([10, 8, 8], [70, 42, 28], 0.6 * L)) + ')';
+    $('lThings').setAttribute('fill', css(arr([20, 18, 20], arr(c, [92, 52, 44], 0.6), 0.1 + 0.55 * L))); $('lKnob').setAttribute('fill', css(arr([60, 56, 56], c, L))); $('lBright').value = S.lamp.bright; $('lHue').value = S.lamp.hue; $('lWhite').value = S.lamp.white; text('lPct', lampOn ? S.lamp.bright + '%' : 'Off');
+    [].forEach.call($('lPresets').querySelectorAll('button'), function (b) { b.className = b.getAttribute('data-n') === S.lamp.name ? 'on' : ''; });
+    gDirty = true;
+    $('lampFlick').style.background = 'radial-gradient(circle at ' + at0 + ', ' + css(arr(c, [255, 230, 180], 0.4), 0.55 * L) + ', ' + css(c, 0) + ' 55%)'; $('lampFlick').style.display = fx === 'candle' || fx === 'fire' ? 'block' : 'none';
+  }
+  function lampTick() { /* flicker, sleep timer */
+    clearTimeout(lampFx); if (!lampOpen) { return; } var fx = lampFx1(), t = Date.now(), left = lampEnd - t; if (wakeOn && !LE) { paintLamp(); }
+    if (fx === 'candle' || fx === 'fire') { $('lampFlick').style.opacity = 0.45 + 0.3 * Math.sin(t / 210) * Math.sin(t / 530) + 0.25 * Math.random(); }
+    if (lampEnd) { var f = Math.max(0, Math.min(1, left / Math.min(lampLen, 600000))); if (Math.abs(f - fade) > 0.004) { fade = f; paintLamp(); } text('lTimer', left > 0 ? 'Off in ' + Math.ceil(left / 60000) + ' min' : 'Sleep timer'); if (left <= 0) { lampEnd = 0; fade = 1; closeLamp(); return; } }
+    lampFx = setTimeout(lampTick, fx === 'candle' || fx === 'fire' ? 90 : 1000);
+  }
+  function lampPanel(on) { clearTimeout(lampHide); gPan = on; $('lampPanel').className = on ? 'up' : ''; $('lampSvg').style.left = $('lPool').style.left = on ? (window.innerWidth < 700 ? '30%' : '36%') : '50%'; if (on) { lampHide = setTimeout(function () { lampPanel(false); }, 15000); } }
+  function openLamp() { lampOpen = true; lampOn = true; fade = 1; show('lampSheet', true); if (leInit()) { $('lampSheet').className += ' gl'; gPow = 0; gLast = 0; gOff = 0; } lampTab(lampDef()[4] !== ''); paintLamp(); lampPanel(!wakeOn); lampTick(); glLoop(); tip(); }
+  function lampTab(sc) { $('lPresets').className = sc ? 'sc' : ''; $('tLamp').className = sc ? '' : 'on'; $('tScene').className = sc ? 'on' : ''; }
+  function closeLamp() { if (wakeOn) { wakeOn = false; wakeSkip = target ? target.getTime() : 0; } lampOpen = false; lampEnd = 0; fade = 1; text('lTimer', 'Sleep timer'); clearTimeout(lampHide); clearTimeout(lampFx); show('lampSheet', false); save(); }
+  (function () {
+    var h = ['', ''], i, d, c; for (i = 0; i < LAMPS.length; i++) { d = LAMPS[i]; c = d[4] ? 1 : 0; h[c] += '<button data-n="' + d[0] + '"><i style="background:' + (d[1] ? css(d[1]) : 'linear-gradient(135deg,#ff5c5c,#ffd34d 35%,#4de08a 60%,#5c9dff)') + '"></i>' + d[0] + '</button>'; } $('lLamps').innerHTML = h[0]; $('lScenes').innerHTML = h[1]; tap('tLamp', function () { lampTab(false); lampPanel(true); }); tap('tScene', function () { lampTab(true); lampPanel(true); });
+    $('lPresets').addEventListener('click', function (e) { var b = e.target; while (b && b !== this && !b.getAttribute('data-n')) { b = b.parentNode; } if (!b || b === this) { return; } S.lamp.name = b.getAttribute('data-n'); S.lamp.white = 0; S.lamp.bright = lampDef()[2]; lampOn = true; paintLamp(); lampPanel(true); lampTick(); save(); });
+    function slide(id, key) { $(id).addEventListener('input', function () { S.lamp[key] = +this.value; if (key === 'hue') { S.lamp.name = 'My colour'; S.lamp.white = 0; } lampOn = true; paintLamp(); lampPanel(true); }); $(id).addEventListener('change', save); }
+    slide('lBright', 'bright'); slide('lHue', 'hue'); slide('lWhite', 'white');
+    $('lTimer').addEventListener('click', function () { var o = [0, 15, 30, 60, 90], n = o[(o.indexOf(lampEnd ? lampLen / 60000 : 0) + 1) % o.length]; lampLen = n * 60000; lampEnd = n ? Date.now() + lampLen : 0; fade = 1; text('lTimer', n ? 'Off in ' + n + ' min' : 'Sleep timer'); paintLamp(); lampPanel(true); lampTick(); });
+    /* drag up or down anywhere to dim, tap the lamp to switch it on or off */
+    var y0 = null, b0 = 0, moved = false, area = $('lampArea');
+    function pos(e) { return e.touches ? e.touches[0].clientY : e.clientY; }
+    dropDrag = function () { y0 = null; moved = true; $('lBig').style.opacity = 0; };
+    function down(e) { if (wakeOn || (e.touches && e.touches.length > 1)) { return; } y0 = pos(e); b0 = S.lamp.bright; moved = false; }
+    function move(e) { if (y0 === null) { return; } var d = y0 - pos(e); if (Math.abs(d) > 8) { moved = true; } if (moved) { S.lamp.bright = Math.max(3, Math.min(100, Math.round(b0 + d / window.innerHeight * 130))); lampOn = true; paintLamp(); $('lBig').style.opacity = 1; text('lBig', S.lamp.bright + '%'); } if (e.cancelable) { e.preventDefault(); } }
+    function up() { if (y0 === null) { return; } y0 = null; $('lBig').style.opacity = 0; if (moved) { save(); } }
+    area.addEventListener('touchstart', down, false); area.addEventListener('touchmove', move, false); area.addEventListener('touchend', up); area.addEventListener('mousedown', down); area.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+    area.addEventListener('click', function (e) { if (moved) { moved = false; return; } if (wakeOn) { tip(true); return; } var W3 = window.innerWidth, H3 = window.innerHeight, mid = W3 * (0.5 - (LE ? gOff : gPan ? 0.13 : 0)), un = W3 / lampView(), bot = H3 - 0.5 * un, sc = lampDef()[4], cd = sc === 'candle'; if ((!sc || cd) && Math.abs(e.clientX - mid) < (cd ? 0.4 : 0.68) * un && e.clientY > bot - (cd ? 1.35 : 1.95) * un && e.clientY < bot) { lampOn = !lampOn; paintLamp(); lampPanel(true); } else { lampPanel($('lampPanel').className !== 'up'); } });
+  }());
+
+  /* ---------- realistic scenes, drawn by the graphics chip; without WebGL the simple drawings stay ---------- */
+  var GLS = {"common": "precision highp float;\nuniform vec2 R; uniform float T, L, CX, WH, FL; uniform vec3 C; uniform sampler2D N;\nfloat n2(vec2 p){ vec2 i=floor(p), f=p-i; f=f*f*(3.-2.*f); return texture2D(N,(i+f+.5)/256.).r; }\nfloat h1(vec2 p){ return texture2D(N,(floor(p)+.5)/256.).g; }\nfloat fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n2(p); p=p*2.03+vec2(17.3,9.1); a*=.5; } return s/.97; }\nfloat fbm3(vec2 p){ return (n2(p)*.5+n2(p*2.03+17.3)*.27+n2(p*4.1+5.7)*.14)/.91; }\nvec3 film(vec3 c){ c=max(c,0.); c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }\nvec3 finish(vec3 c, vec2 q){ float g=dot(c,vec3(.3,.6,.1)); c=mix(c,vec3(g)*vec3(1.05,1.,.92),WH*.8); c=film(c*L); return c+(h1(gl_FragCoord.xy+floor(fract(T*7.)*200.))-.5)/160.; }\n", "coast": "uniform float HZ, SS, SB, SA, CC, RN, SNW, FG, WV, WD, TD, PR, GR, FLS, MR, MF, MD, MNA, SV; uniform vec2 SP, MP;\nfloat day, tw, dk, over, moonI;\nmat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }\nfloat el(vec2 p, vec2 c, vec2 r, float a){ p=rot(a)*(p-c)/r; return 1.-smoothstep(.45,1.25,length(p)); }\nfloat bl(vec2 p, vec2 c, vec2 r, float a){ p=rot(a)*(p-c)/r; return exp(-dot(p,p)*1.15); }\nvec3 moonMap(vec2 q){\nvec2 w=q+.15*(vec2(fbm(q*3.1+3.),fbm(q*3.1+31.))-.5)+.060*(vec2(fbm3(q*11.),fbm3(q*11.+9.))-.5)+.018*(vec2(n2(q*42.),n2(q*42.+5.))-.5); float m=0.;\nm+=1.25*bl(w,vec2(-.27,.53),vec2(.31,.27),0.); m+=1.05*bl(w,vec2(.29,.455),vec2(.20,.18),0.); m+=1.05*bl(w,vec2(.47,.155),vec2(.26,.19),.35); m+=1.15*bl(w,vec2(.835,.285),vec2(.085,.13),0.); m+=.95*bl(w,vec2(.745,-.10),vec2(.12,.22),-.15); m+=.85*bl(w,vec2(.545,-.265),vec2(.115,.115),0.);\nm+=1.15*bl(w,vec2(-.70,.26),vec2(.24,.40),-.12); m+=.95*bl(w,vec2(-.50,.02),vec2(.28,.20),.2); m+=.95*bl(w,vec2(-.27,-.30),vec2(.25,.19),.15); m+=1.*bl(w,vec2(-.61,-.405),vec2(.125,.12),0.); m+=.62*bl(w,vec2(.0,.835),vec2(.48,.060),0.); m+=.55*bl(w,vec2(.06,.10),vec2(.17,.09),.5); m+=.55*bl(w,vec2(-.30,-.02),vec2(.17,.16),0.);\nm-=.75*bl(w,vec2(.015,.33),vec2(.085,.13),.55); m-=.45*bl(w,vec2(-.14,.18),vec2(.09,.07),0.); m+=.34*(fbm(q*6.5+11.)-.5); float mm=smoothstep(.36,.74,m);\nfloat hi=.66+.24*(fbm(q*7.+2.)-.5)+.30*(fbm(q*24.)-.5)+.12*(n2(q*80.)-.5); float lo=.235+.16*(fbm(q*6.+7.)-.5)+.09*(fbm3(q*30.)-.5); lo-=.05*smoothstep(.8,1.4,m); float a=mix(hi,lo,mm*.94); m=mm;\nvec2 d=q-vec2(-.145,-.685); float r=length(d), an=atan(d.y,d.x); float ray=pow(n2(vec2(an*4.6+4.,2.)),2.6)*(.45+1.1*n2(vec2(an*23.,r*7.))); a+=.40*ray*exp(-r*1.7)*smoothstep(.03,.09,r)+.16*exp(-r*r*90.)+.20*exp(-pow((r-.045)*42.,2.)); a-=.12*exp(-r*r*2200.);\nd=q-vec2(-.335,.165); r=length(d); a+=.30*exp(-r*r*420.)+.13*exp(-r*9.)*(.5+n2(vec2(atan(d.y,d.x)*4.,7.))); d=q-vec2(-.61,.14); r=length(d); a+=.26*exp(-r*r*700.)+.10*exp(-r*11.); d=q-vec2(-.68,.40); a+=.42*exp(-dot(d,d)*1500.); d=q-vec2(.28,-.26); a+=.05*exp(-dot(d,d)*90.);\nfor(int i=0;i<16;i++){ float k=float(i); vec2 c=vec2(h1(vec2(k,51.)),h1(vec2(k,57.)))*1.5-.75; c.y=c.y*.75-.22; float s=22.+60.*h1(vec2(k,61.)); float l=length(q-c)*s; a+=.09*exp(-pow(l-1.,2.)*7.)-.05*exp(-l*l*1.6); }\nreturn clamp(a,.05,1.)*mix(vec3(1.,.965,.90),vec3(.93,.95,1.),clamp(m,0.,1.)*.7); }\nvec4 moonDisc(vec2 p, float rad){ vec2 q=(p-MP)/rad; float r2=dot(q,q); if(r2>1.08) return vec4(0.); float z=sqrt(max(0.,1.-r2)); vec3 n=vec3(q,z); float ci=2.*MF-1.; float si=sqrt(max(0.,1.-ci*ci)); vec3 l=vec3(cos(MD)*si,sin(MD)*si,ci); float nl=dot(n,l);\nvec3 m=moonMap(rot(MNA)*q); float rough=(fbm(rot(MNA)*q*30.)-.5)*.30*(1.-smoothstep(.0,.60,nl)); float li=smoothstep(-.02,.42,nl+rough*.42)*mix(.80+.20*nl,1.,smoothstep(.9,1.,MF)); li*=.90+.10*z; vec3 c=pow(m,vec3(1.32))*li*mix(2.45,3.0,1.-MF)+m*vec3(.050,.066,.096)*(1.-MF); return vec4(c,smoothstep(1.0,.955,r2)); }\nvec3 skyBase(vec2 p){\nfloat y=max(p.y-HZ,0.); vec2 d=p-SP; float r=length(d*vec2(.72,1.));\nvec3 c=mix(vec3(.062,.092,.150),vec3(.024,.033,.070),smoothstep(0.,.55,y));\nvec3 dc=mix(vec3(1.06,1.34,1.62),vec3(.50,.86,1.42),smoothstep(0.,.24,y)); dc=mix(dc,vec3(.17,.42,.93),smoothstep(.12,.72,y)); dc=mix(dc,dc*vec3(.96,.90,.80)+vec3(.10,.03,0.),smoothstep(22.,4.,SA)*smoothstep(.45,.0,y)); dc+=vec3(.70,.58,.40)*exp(-r*3.0)*.8+vec3(3.2,2.8,2.1)*exp(-r*17.)+vec3(1.2,1.0,.7)*exp(-r*7.);\nvec3 t=mix(vec3(1.55,.56,.16),vec3(.86,.27,.26),smoothstep(0.,.16,y)); t=mix(t,vec3(.36,.17,.36),smoothstep(.10,.36,y)); t=mix(t,vec3(.10,.10,.26),smoothstep(.28,.70,y)); t=mix(t,vec3(.035,.05,.15),smoothstep(.6,1.2,y));\nt*=1.-.35*smoothstep(.15,1.1,abs(d.x)); t+=vec3(1.6,.72,.20)*exp(-r*7.5)+vec3(1.1,.36,.12)*exp(-r*2.7)*.55; t*=mix(.30,1.,smoothstep(-7.,-.5,SA));\nc=mix(c,dc,day); c=mix(c,t,tw);\nif(moonI>.001){ float m=length(p-MP); c+=moonI*(vec3(.085,.110,.165)*exp(-m*2.3)+vec3(.20,.24,.31)*exp(-m*7.)+vec3(.62,.66,.72)*exp(-max(m-MR,0.)*24.)*.8)*(1.-day); }\nreturn c; }\nvec3 sky(vec2 p, float soft){\nfloat y=max(p.y-HZ,0.); vec3 c=skyBase(p); vec2 d=p-SP; float r=length(d*vec2(.72,1.)); vec2 md=p-MP; float mr=length(md);\nif(dk>.02&&soft<.001){ for(int i=0;i<2;i++){ float k=float(i), sc=74.+k*66.; vec2 g=p*sc, id=floor(g); float h=h1(id+k*71.); if(h>.945){ vec2 o=vec2(h1(id+11.),h1(id+23.))*.7+.15; float q=length(fract(g)-o), b=pow((h-.945)/.055,3.); c+=mix(vec3(.75,.85,1.),vec3(1.,.86,.7),h1(id+5.))*smoothstep(.10+.05*b,.0,q)*(.13+1.5*b)*dk*(1.-.62*moonI)*smoothstep(.0,.16,y)*(.75+.25*sin(T*(1.+3.*h1(id+2.))+h*90.)); } } }\nif(MF>.01&&day<.97&&mr<MR*1.05&&soft<.001){ vec4 m=moonDisc(p,MR); m.a*=1.-smoothstep(.45,.9,max(over,FG)); vec3 b0=mix(vec3(.030,.042,.085),skyBase(p),max(day,tw)); c=mix(c,b0,m.a)+m.rgb*m.a*mix(1.,.34,day); }\nelse if(MF>.01&&soft>.001){ c+=moonI*vec3(2.1,2.2,2.3)*smoothstep(MR+soft,MR-soft,mr); }\nfloat sr=mix(.026,.0525,tw); float disc=smoothstep(sr+.001+soft,sr-.001-soft,length(d))*step(HZ,p.y+soft)*step(-1.6,SA)*(1.-smoothstep(.75,.97,over))*(1.-.75*FG)*(1.-smoothstep(.1,.4,RN)); vec3 sunc=mix(vec3(9.,8.2,6.8),vec3(7.5,4.1,1.5)*mix(.72,1.12,smoothstep(-.05,.05,d.y)),tw);\nfloat pz=1./(y+.085), wd=.004+WD*.00022; vec2 q=vec2(p.x*pz*.55+T*wd,pz*.62); float a=fbm(q*vec2(1.25,2.0)+vec2(3.,1.)), b=fbm(q*vec2(2.9,5.2)+a*1.6+T*wd*.7); float v=a*.68+b*.36+.03, th=mix(.80,.17,pow(CC,.85)); float den=smoothstep(th,th+mix(.28,.40,over),v)*mix(smoothstep(.012,.07,y),1.,over)*(1.-.40*smoothstep(.5,.9,y)*(1.-over));\nvec2 ld=mix(md,d,step(.02,max(day,tw))); float up=fbm(q*vec2(1.25,2.0)+vec2(3.,1.)+vec2(-ld.x*.35,-.16)); float lit=clamp(.42+(a-up)*4.6,0.,1.6);\nvec3 dcl=mix(vec3(.60,.72,.88),vec3(2.35,2.35,2.30),clamp(lit*.72+.18,0.,1.)); vec3 ov=vec3(.80,.88,.96)*(.50+.95*(b*.55+a*.45)); ov=mix(ov,ov*vec3(.50,.54,.58),RN); dcl=mix(dcl,ov,over);\nvec3 ncl=mix(vec3(.060,.072,.100),vec3(.040,.047,.066),over)*(.6+.8*a); ncl+=moonI*(vec3(.40,.45,.54)*lit*exp(-mr*2.7)+vec3(1.15,1.18,1.2)*pow(clamp(lit-.35,0.,1.),1.4)*exp(-mr*7.5)+vec3(.10,.115,.145)*lit);\nvec3 cl=mix(vec3(.17,.10,.20),vec3(1.75,.50,.22),lit*(.35+.85*exp(-r*2.3))); cl=mix(cl,vec3(2.1,.95,.40),pow(clamp(lit-.45,0.,1.),1.5)*exp(-r*3.4)*1.7); cl=mix(cl,vec3(.12,.10,.21)+cl*.45,smoothstep(.25,.75,y)); cl=mix(cl,(ov*.33+vec3(.10,.06,.08)),over*.8); cl*=mix(.30,1.,smoothstep(-7.,-.5,SA));\nvec3 cc=mix(mix(ncl,dcl,day),cl,tw); c=mix(c,cc,den*mix(.93,.985,over));\nfloat st=smoothstep(.60,.80,fbm(vec2(p.x*1.7+T*.004,y*24.)))*(1.-over); c=mix(c,mix(vec3(.44,.15,.20)+vec3(1.1,.36,.1)*exp(-r*4.),c*1.12+.05*day,1.-tw),st*smoothstep(.02,.05,y)*smoothstep(.17,.09,y)*.75);\nc=mix(c,sunc,disc*(1.-den*.62));\nc+=moonI*vec3(.55,.60,.68)*exp(-max(mr-MR*.9,0.)*13.)*den*.55*mix(smoothstep(MR*.8,MR*1.1,mr),1.,smoothstep(.45,.9,over));\nif(RN>.01){ float sh=fbm(vec2(p.x*5.+T*.01+y*.8,y*.6)); c=mix(c,mix(vec3(.05,.06,.08),vec3(.52,.60,.67),max(day,tw*.5)),RN*smoothstep(.42,.70,sh)*smoothstep(.30,.0,y)*.55); }\nc+=FLS*vec3(1.2,1.25,1.5)*(.25+den*(.4+b)); return c; }\nvec2 pier(vec2 p, out float lamp){ lamp=0.; vec2 q=(p-vec2(0.,HZ))/PR; if(q.x<.30||q.y>.26||q.y<-.06) return vec2(0.); float m=0.; float far=clamp((1.25-q.x)/.95,0.,1.); float dy=mix(.052,.026,far), wy=mix(-.050,-.012,far);\nm=max(m,step(abs(q.y-dy),mix(.0055,.0032,far))*step(.335,q.x)); float sp=mix(.075,.040,far); float ph=fract(q.x/.052); m=max(m,step(abs(ph-.5)*.052,mix(.0032,.0018,far))*step(wy,q.y)*step(q.y,dy)*step(.335,q.x)); m=max(m,step(abs(q.y-(dy+wy)*.5-.0),.0011)*step(.335,q.x)*.8);\nfloat x=q.x, y=q.y-dy; m=max(m,step(abs(x-.405),.060)*step(0.,y)*step(y,.017)); m=max(m,step(0.,y)*step(length((q-vec2(.385,dy+.015))*vec2(1.,1.6)),.034)); m=max(m,step(abs(x-.60),.034)*step(0.,y)*step(y,.013)); m=max(m,step(abs(x-.86),.07)*step(0.,y)*step(y,.016));\nm=max(m,step(abs(x-.545),.0042+.004*smoothstep(.12,.0,y))*step(0.,y)*step(y,.125)); m=max(m,step(abs(x-.538),.018)*step(abs(y-.122),.0028));\nvec2 w=q-vec2(.475,dy+.079); float r=length(w), an=atan(w.y,w.x)+T*(.02+WD*.0025); float R0=.066; float s=6.2832/20.; float sa=abs(mod(an,s)-s*.5); m=max(m,smoothstep(.0030,.0014,abs(r-R0))); m=max(m,smoothstep(.0020,.0010,abs(r-R0*.88))*.8); m=max(m,smoothstep(.0014,.0006,r*abs(sin(mod(an+s*.5,s)-s*.5)))*step(r,R0)*.62); vec2 gd=vec2(r-R0-.0015,r*(mod(an+s*.5,s)-s*.5)); float gon=smoothstep(.0052,.0036,length(gd)); m=max(m,gon); m=max(m,smoothstep(.0032,.0020,abs(abs(w.x)-(-w.y)*.42))*step(-.079,w.y)*step(w.y,0.)); m=max(m,step(r,.006));\nlamp+=gon*.8+smoothstep(.0022,.0008,abs(r-R0*.97))*.75; float lx=fract(q.x/.026)-.5; lamp+=step(.335,q.x)*smoothstep(.0040,.0,length(vec2(lx*.026,q.y-dy-.0135)))*1.7; lamp+=(step(abs(x-.405),.056)*step(abs(y-.0085),.0032)*step(.35,fract(x/.009))+step(abs(x-.60),.030)*step(abs(y-.0065),.0026)*step(.35,fract(x/.009))+step(abs(x-.86),.064)*step(abs(y-.008),.0030)*step(.35,fract(x/.011)))*.85; lamp+=smoothstep(.0045,.001,length(q-vec2(.545,dy+.127)))*1.6*step(.5,fract(T*.4));\nreturn vec2(m,far); }\nfloat sh2(){ return mix(.118,.232,TD); }\nvoid main(){\nvec2 p=vec2(gl_FragCoord.x-CX,gl_FragCoord.y)/SS; day=smoothstep(-5.,9.,SA); tw=exp(-pow((SA-.6)/5.2,2.)); dk=1.-smoothstep(-12.,-4.,SA); over=smoothstep(.72,1.,CC); tw*=1.-.72*over; moonI=MF*MF*smoothstep(-.0,.05,MP.y-HZ+MR*.6)*(1.-.80*over)*(1.-.85*FG)*smoothstep(-1.,-9.,SA);\nfloat lp; vec3 c; float K=.265/SB, W=1.;\nif(p.y>HZ){ c=sky(p,0.); W=0.; }\nelse {\nfloat d=(HZ-p.y)*K, z=1./(d+.012); vec2 w=vec2(p.x*z*1.1,z*1.5); float ch=.55+.65*WV; vec2 dr=vec2(T*.10,T*.42);\nfloat a=fbm3(w*vec2(.8,1.9)+dr), b=fbm3(w*vec2(2.3,5.2)+vec2(-T*.22,T*.75)), e=n2(w*vec2(6.,15.)+vec2(T*.3,T*1.5)); float am=clamp(d*3.4,0.05,1.); float sl=((a-.5)*1.25*ch+(b-.5)*.8+(e-.5)*.35);\nvec2 q=vec2(p.x+sl*.077*am, HZ+(d*.86+abs(sl)*.17*am)/K*1.+.004); float fr=mix(.92,mix(.36,.24,day),smoothstep(0.,mix(.34,.16,day),d)); vec3 rs=sky(q,.012); vec3 body=mix(mix(vec3(.012,.020,.030),vec3(.10,.27,.31),day),vec3(.012,.035,.055),tw); c=rs*fr*vec3(.80,.77,.84)+body*(1.-fr*.62)*(.75+.6*a);\nfloat cs=exp(-pow(abs(p.x-SP.x)/(.030+d*.34),1.7)), gs=smoothstep(.50,.80,b*.55+e*.38+a*.17+.10*cs); float son=(1.-smoothstep(.55,.95,max(CC,FG)))*smoothstep(-2.,0.,SA); c+=mix(vec3(3.2,2.9,2.4)*.55,vec3(3.4,1.45,.42),tw)*gs*cs*son*(1.-.55*smoothstep(.05,.4,d)); c+=vec3(1.1,.42,.14)*smoothstep(.62,.86,a*.5+e*.55)*.22*exp(-abs(p.x-SP.x)*1.5)*tw*son;\nfloat cm=exp(-pow(abs(p.x-MP.x)/(.026+d*.42),1.6)), gm=smoothstep(.46,.78,b*.55+e*.40+a*.15+.10*cm); c+=vec3(1.55,1.68,1.85)*gm*cm*moonI*(1.-.45*smoothstep(.05,.4,d)); c+=vec3(.16,.19,.24)*moonI*exp(-abs(p.x-MP.x)*2.2)*smoothstep(.40,.80,b);\nvec3 lt=mix(mix(vec3(.10,.115,.15)+moonI*vec3(.42,.47,.55),vec3(1.75,1.85,1.90)*(1.-.35*over),day),vec3(1.15,.62,.50),tw);\nfloat cap=smoothstep(.70,.86,a*.55+b*.5+e*.06+.045*(WV-1.)); c=mix(c,lt*.8,cap*clamp(WV*.34-.20,0.,.6)*smoothstep(.02,.10,d));\nfloat run=.012*sin(T*.32)+.012*(n2(vec2(p.x*4.,T*.06))-.5), sh=mix(.118,.232,TD)+.012*sin(p.x*3.+1.)+run; float brk=clamp(.32+WV*.42,0.,1.25);\nfloat lace=fbm(vec2(p.x*20.+T*.05,d*150.-T*.5)), fz=fbm3(vec2(p.x*52.,d*330.-T*.9));\nfor(int i=0;i<4;i++){ float k=float(i), cy=T*.043+k*.25, pp=fract(cy), id=floor(cy)*5.+k*9.; float yy=sh-.010-(1.-pp)*(.050+.034*WV)*1.3+(fbm3(vec2(p.x*5.+id,T*.12))-.5)*.030*(1.-pp*.6); float hh=.0035+.0095*sin(pp*3.14)*(.45+WV); float n=smoothstep(.34,.62,n2(vec2(p.x*2.6+id,k))+.22*pp); float t=(d-yy)/hh; float front=smoothstep(.55,.0,t)*smoothstep(-1.1,-.1,t), trail=smoothstep(-2.2-1.9*WV,-.4,t)*smoothstep(.4,-.3,t); float f=front*(.45+.75*fz)*smoothstep(.30,.52,lace+.12)+trail*smoothstep(.55,.72,lace+.12*trail)*.62; f*=n*smoothstep(0.,.18,pp)*brk; c*=1.-.30*smoothstep(2.2,.4,t)*step(0.,t)*n*sin(pp*3.14)*min(1.,WV); c=mix(c,lt*(.80+.35*fz),clamp(f,0.,1.)*.86); }\nif(d>sh){ float m=d-sh; float g=fbm(vec2(p.x*7.,d*34.)), fine=n2(vec2(p.x*190.,d*620.)); float rip=sin((d*210.+p.x*7.+g*9.)*1.); vec3 al=mix(vec3(.60,.49,.35),vec3(.78,.66,.49),g)*(.90+.17*fine)*(1.+.05*rip*smoothstep(.02,.07,m)); al=mix(al,vec3(dot(al,vec3(.33)))*vec3(1.02,1.,.96),over*.62*max(day,1.-tw)); float pr=smoothstep(.70,.78,n2(vec2(p.x*46.,d*170.)))*smoothstep(.04,.09,m); al*=1.-.16*pr; al=mix(al,vec3(1.15,1.2,1.25),SNW*smoothstep(.0,.05,m)); vec3 li=mix(mix(vec3(.030,.036,.050)+moonI*vec3(.13,.145,.17),vec3(1.12,1.12,1.10)*(1.-.35*over),day),vec3(.27,.17,.17)+vec3(.5,.22,.1)*exp(-abs(p.x-SP.x)*2.),tw); vec3 dry=al*li;\nvec3 wet=sky(vec2(p.x+(g-.5)*.02,HZ+(m*1.6+.10)/K),.03)*.50; float wt=smoothstep(.075,.0,m-(g-.5)*.03), pool=smoothstep(.60,.70,fbm(vec2(p.x*2.6+3.,d*15.)))*smoothstep(.02,.05,m)*(1.-TD); vec3 wc=mix(dry*.42,wet,.78); c=mix(dry*(1.-.25*smoothstep(.13,.05,m)),wc,max(wt*.92,pool*.85)); float fo=smoothstep(.0075,.0,abs(m-.003+.005*(n2(vec2(p.x*22.,T*.25))-.5))); c=mix(c,lt,fo*.62*(.35+.65*n2(vec2(p.x*7.,T*.1)))); }\n}\nc=mix(c,mix(c*1.05,vec3(1.3,.52,.22),tw),.20*exp(-abs(p.y-HZ)*42.)*(tw+.3));\nif(PR>.01){ vec2 q=p; float mir=0.; if(W>.5){ float d=(HZ-p.y); q.y=HZ+(d-.026*PR)*1.0; q.x+=(n2(vec2(p.x*30.,d*260.+T*1.6))-.5)*.022; mir=1.; } float l0; vec2 m=pier(p,l0); float dn=max(day,tw*.75); vec3 pc=mix(mix(vec3(.012,.014,.020),vec3(.20,.25,.31),day),vec3(.075,.040,.060),tw)*(1.-.35*over*day); pc=mix(pc,mix(vec3(.05,.07,.11),vec3(.78,.95,1.1),day),m.y*.16*(1.-tw));\nif(mir>.5){ float l1; vec2 m1=pier(q,l1); float d=(HZ-p.y)*K; float fd=smoothstep(.20,.02,d); c=mix(c,pc*1.2,m1.x*.42*fd); float xq=p.x/PR; float lx=fract(xq/.026)-.5; float str=(exp(-lx*lx*34.)*.55+.10)*smoothstep(.325,.345,xq)+1.5*exp(-pow((xq-.475)/.040,2.))+.5*exp(-pow((xq-.405)/.05,2.)); float sg=smoothstep(.40,.74,n2(vec2(p.x*30.,d*230.+T*1.3))*.6+n2(vec2(p.x*90.,d*520.-T*2.))*.42); c+=vec3(2.3,1.05,.34)*str*sg*(1.-dn)*.75*exp(-max(d-.018,0.)*13.)*smoothstep(.012,.03,d)*(d<sh2()?1.:0.); }\nc=mix(c,pc,m.x*.96); c+=vec3(2.9,1.45,.52)*l0*(1.-dn*.93)*.85; vec2 g=(p-vec2(.475*PR,HZ+.075*PR))/PR; c+=vec3(.42,.20,.07)*exp(-length(g*vec2(.7,1.))*13.)*(1.-dn)*.8; }\nif(FG>.01){ vec3 fc=mix(mix(vec3(.060,.070,.090),vec3(.93,1.01,1.06),day),vec3(.72,.52,.50),tw*.6); float n=fbm(vec2(p.x*1.6+T*.012,p.y*4.)); float f=FG*smoothstep(HZ+.62,HZ+.02,p.y+(n-.5)*.22); f*=mix(1.,.42,smoothstep(.02,.30,(HZ-p.y)*K)); c=mix(c,fc*(.86+.28*n),clamp(f*.97,0.,.90)); }\nif(GR>.5){ float gx=0.; for(int i=0;i<44;i++){ float k=float(i), sd=k<22.?-1.:1.; float x0=sd*(.56+.34*pow(h1(vec2(k,31.)),.7)), hh=.10+.17*h1(vec2(k,37.)), ln=(h1(vec2(k,41.))-.5)*.16-sd*.05+.016*sin(T*.9+k); float y=p.y+.02; if(y<hh){ float u=clamp(y/hh,0.,1.); float x=x0+ln*u*u; gx=max(gx,smoothstep(.0044*(1.-u)+.0016,.0006,abs(p.x-x))); } } c=mix(c,mix(vec3(.010,.012,.016),vec3(.035,.018,.026),tw),gx*.96); }\nc*=1.+SV*0.;\ngl_FragColor=vec4(finish(pow(max(c,0.),vec3(1.22,1.28,1.2))*.42,p),1.);\n}\n", "room": "uniform float VW, V, HP;\nconst float ZW=-.42, OW=.88, OH=.44, OB=.50, BW=1.34;\nfloat bx(vec3 p,vec3 b,float e){ vec3 d=abs(p)-b+e; return min(max(d.x,max(d.y,d.z)),0.)+length(max(d,0.))-e; }\nfloat cyl(vec3 p,float r,float h,float e){ vec2 d=vec2(length(p.xz)-r+e,abs(p.y)-h+e); return min(max(d.x,d.y),0.)+length(max(d,0.))-e; }\nfloat capx(vec3 p,vec3 a,vec3 b,float r){ vec3 q=p-a,d=b-a; float h=clamp(dot(q,d)/dot(d,d),0.,1.); return length(q-d*h)-r; }\nvec3 ry(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z); }\nfloat smn(float a,float b,float k){ float h=clamp(.5+.5*(b-a)/k,0.,1.); return mix(b,a,h)-k*h*(1.-h); }\nvec2 mn(vec2 a,vec2 b){ return a.x<b.x?a:b; }\nvec2 map(vec3 p){\nvec2 d=vec2(p.y,1.);\nif(abs(p.x)>BW-.05){ vec3 q=p; q.x=mod(p.x,.082)-.041; float s=max(abs(q.x)-.026,abs(p.z-ZW-.022)-.022); d=mn(d,vec2(min(s,p.z-ZW),p.z>ZW+.006?2.:3.)); } else d=mn(d,vec2(p.z-ZW,3.));\nfloat br=bx(p-vec3(0.,2.6,-.21),vec3(BW,2.6,.21),.006); br=max(br,-bx(p-vec3(0.,OB+OH*.5,-.05),vec3(OW,OH*.5,.36),.002)); d=mn(d,vec2(br,4.));\nfloat fr=max(bx(p-vec3(0.,OB+OH*.5,.004),vec3(OW+.022,OH*.5+.022,.016),.003),-bx(p-vec3(0.,OB+OH*.5,0.),vec3(OW-.004,OH*.5-.004,.2),.002)); d=mn(d,vec2(fr,5.)); d=mn(d,vec2(bx(p-vec3(0.,OB+OH*.5,-.43),vec3(OW+.03,OH*.5+.03,.05),0.),5.));\nd=mn(d,vec2(bx(p-vec3(0.,.285,.02),vec3(9.,.045,.44),.008),6.));\nif(p.y>1.0&&p.y<2.7&&p.z<.2){ vec3 q=p-vec3(.0,1.70,.022); d=mn(d,vec2(max(bx(q,vec3(.62,.40,.020),.003),-bx(q-vec3(0.,0.,.022),vec3(.606,.386,.016),.001)),5.)); d=mn(d,vec2(bx(q,vec3(.604,.384,.010),.001),7.)); }\n{ vec3 q=p-vec3(1.60,.330,.17); d=mn(d,vec2(length(q-vec3(0.,.165,0.))-.145,8.)); d=mn(d,vec2(cyl(q-vec3(0.,.015,0.),.075,.017,.004),5.)); }\n{ vec3 q=ry(p-vec3(-1.66,.330,.16),.12); d=mn(d,vec2(bx(q-vec3(0.,.019,0.),vec3(.17,.018,.115),.003),9.)); d=mn(d,vec2(bx(ry(q-vec3(.01,.053,0.),-.22),vec3(.145,.015,.10),.003),10.)); }\nd=mn(d,vec2(bx(p-vec3(0.,.010,1.45),vec3(1.42,.014+.003*n2(p.xz*60.),.68),.010),11.));\nif(p.x<-.7){ vec3 q=ry(p-vec3(-1.52,0.,1.08),-.72); float s=bx(q-vec3(0.,.36,.02),vec3(.37,.085,.36),.075); s=smn(s,bx(q-vec3(0.,.26,0.),vec3(.35,.06,.34),.05),.03); vec3 b=q-vec3(0.,.62,-.29); b.yz=mat2(.970,.243,-.243,.970)*b.yz; float bc=bx(b,vec3(.39,.30,.075),.075); s=smn(s,bc,.05); vec3 a=vec3(abs(q.x)-.37,q.y-.47,q.z+.02); s=smn(s,bx(a,vec3(.060,.11,.32),.058),.04); d=mn(d,vec2(s-.0012*n2(p.xy*46.+p.z*39.),12.)); vec3 l=vec3(abs(q.x)-.27,q.y,abs(q.z)-.25); d=mn(d,vec2(capx(l,vec3(.05,.0,.05),vec3(0.,.24,0.),.012),5.)); vec3 c=q-vec3(.02,.60,-.13); c.yz=mat2(.94,.34,-.34,.94)*c.yz; d=mn(d,vec2(bx(c,vec3(.20,.17,.055),.054),13.)); }\nif(p.x>.7){ vec3 q=p-vec3(1.50,.0,1.02); d=mn(d,vec2(cyl(q-vec3(0.,.335,0.),.30,.014,.006),14.)); d=mn(d,vec2(cyl(q-vec3(0.,.17,0.),.022,.16,.003),5.)); d=mn(d,vec2(cyl(q-vec3(0.,.008,0.),.17,.010,.004),5.)); vec3 m=q-vec3(-.06,.392,.03); float c=max(cyl(m,.042,.044,.008),-cyl(m-vec3(0.,.02,0.),.036,.044,.004)); d=mn(d,vec2(c,15.)); }\nreturn d; }\nfloat mapS(vec3 p){ return map(p).x; }\nvec3 nor(vec3 p,float e){ vec3 n=vec3(0.); for(int i=0;i<4;i++){ vec3 k=i==0?vec3(1.,-1.,-1.):i==1?vec3(-1.,-1.,1.):i==2?vec3(-1.,1.,-1.):vec3(1.); n+=k*mapS(p+k*e); } return normalize(n); }\nfloat soft(vec3 o,vec3 l,float k){ vec3 d=l-o; float m=length(d),t=.02,r=1.; d/=m; for(int i=0;i<26;i++){ float h=mapS(o+d*t); r=min(r,k*h/t); t+=clamp(h,.015,.22); if(t>m-.06||r<.01) break; } return clamp(r,0.,1.); }\nfloat open1(vec3 o,vec3 f){ if(o.z<.0) return 1.; float s=(.0-o.z)/(f.z-o.z); vec2 h=mix(o.xy,f.xy,s); vec2 e=vec2(OW-abs(h.x),min(h.y-OB,OB+OH-h.y)); return smoothstep(-.012,.02,min(e.x,e.y)); }\nconst vec3 LP=vec3(-2.6,2.3,2.6);\nfloat energy(vec3 p,vec3 n){\nvec3 rn=texture2D(N,(floor(gl_FragCoord.xy)+.5)/256.).rgb; float e=0., k;\nif(V<.5){ for(int i=0;i<16;i++){ float g=float(i); vec3 o=fract(rn+vec3(g/16.,.618034*g,.754878*g)); vec3 f=vec3((o.x-.5)*1.5,.57+.20*o.y*o.y,-.20+.08*(o.z-.5)); vec3 d=f-p; float r2=dot(d,d); e+=open1(p,f)*(max(dot(n,d)/sqrt(r2),0.)+.03)/(r2+.07); } e/=16.; k=7.; if(p.z<-.02&&abs(p.x)<OW+.01&&p.y>OB-.02&&p.y<OB+OH+.02) return e; }\nelse { vec3 d=LP-p; float r2=dot(d,d); e=2.9*max(dot(n,d)/sqrt(r2),0.)/(r2+.5); k=5.; }\nfloat sh=0.; for(int j=0;j<4;j++){ float g=float(j); vec3 o=fract(rn+vec3(.7549*g,.5698*g,.31*g))-.5; sh+=soft(p+n*.02,V<.5?vec3(o.x*1.3,.66+o.y*.14,-.17):LP+o*.7,k); } e*=mix(1.,sh*.25,.95);\nif(V>.5){ e+=.075*(.6+.4*n.y);\nif(p.y<.24){ vec3 d=vec3(p.x,.235,.36)-p; float r=length(d.yz); e+=.30*max(dot(n.yz,d.yz)/r*.8+.2,0.)/(r+.035)*(1.-.35*smoothstep(1.2,2.6,abs(p.x))); }\nif(abs(p.x)>BW&&p.y>.33){ float x=abs(p.x)-BW; e+=.34*(.35+.65*max(-sign(p.x)*n.x,0.)+.45*n.z)/(x*1.7+.075)*exp(-x*1.1); }\nvec3 d=vec3(1.60,.495,.17)-p; float r2=dot(d,d); e+=.075*(max(dot(n,d)/sqrt(r2),0.)*.9+.1)/(r2+.012); }\nreturn e; }\nfloat ao(vec3 p,vec3 n){ float a=0.,s=1.; for(int i=1;i<5;i++){ float h=.05*float(i); a+=(h-mapS(p+n*h))*s; s*=.72; } return clamp(1.-2.2*a,.14,1.); }\nvec3 oak(vec2 u){ float w=fbm3(vec2(u.x*.8,u.y*6.)); float g=.5+.5*sin(u.y*40.+w*15.+n2(vec2(u.x*1.2,u.y*8.))*5.); float f=n2(vec2(u.x*5.,u.y*210.)); vec3 c=mix(vec3(.30,.195,.115),vec3(.47,.335,.215),g*.4+w*.5); return c*(.82+.22*f); }\nvec3 art(vec2 p){ float b=fbm(p*vec2(7.,3.))-.5; p+=b*.018; vec3 c=vec3(.66,.60,.51); c=mix(c,vec3(.45,.225,.145),smoothstep(.006,-.006,length(p-vec2(-.17,.05))-.205)); c=mix(c,vec3(.115,.135,.15),smoothstep(.006,-.006,max(length(p-vec2(.16,-.36))-.42,-p.y-.37))); c=mix(c,vec3(.50,.40,.28),smoothstep(.006,-.006,max(length(p-vec2(-.40,-.40))-.33,-(length(p-vec2(-.40,-.40))-.20)))); c=mix(c,vec3(.10,.10,.105),smoothstep(.0045,.0,abs(length(p-vec2(.23,.13))-.15)-.004)); return c*(.88+.16*n2(p*vec2(190.,60.))+.10*b); }\nvec4 shadeP(vec3 p,vec3 n,float id,out float gl){\ngl=0.; vec3 al=vec3(.5), em=vec3(0.);\nif(id<1.5){ float w=.22,pl=floor(p.x/w); float z=p.z+h1(vec2(pl,3.))*3.; float bd=floor(z/1.9); al=oak(vec2(z*.8+pl*5.,p.x+bd*.37))*(.70+.22*h1(vec2(pl,bd+20.)))*.80; al*=1.-.55*smoothstep(.488,.497,abs(fract(p.x/w)-.5)); al*=1.-.5*smoothstep(.4985,.4995,abs(fract(z/1.9)-.5)); gl=.42; }\nelse if(id<2.5){ al=oak(vec2(p.y*.9+floor(p.x/.082)*3.7,p.x*.8))*(.74+.24*h1(vec2(floor(p.x/.082),5.))); }\nelse if(id<3.5){ al=vec3(.030,.029,.029); }\nelse if(id<4.5){ if(p.z>-.03||abs(p.x)>OW+.02){ float m=fbm(p.xy*vec2(1.6,2.1)+3.), f=fbm(p.xy*vec2(9.,6.)+m*3.); al=mix(vec3(.315,.300,.280),vec3(.420,.402,.375),m)*(.86+.26*f)*(.97+.05*n2(p.xy*110.)); vec2 g=vec2(abs(abs(p.x)-.67),abs(mod(p.y-OB-OH-.30,1.18)-.59)); float ja=step(.0,p.y-OB-OH-.10); al*=1.-.62*smoothstep(.0045,.0025,g.x)*ja; } else al=vec3(.010); }\nelse if(id<5.5){ al=vec3(.030,.029,.030); gl=.30; if(p.z<-.2) { al=vec3(.006); gl=.75; } }\nelse if(id<6.5){ al=oak(vec2(p.x*.8,p.z*1.1+p.y*1.3))*.98; gl=.13; }\nelse if(id<7.5){ al=art(p.xy-vec2(0.,1.70)); }\nelse if(id<8.5){ float y=(p.y-.495)/.145; float f=max(n.z,0.); em=vec3(1.,.86,.66)*(.95+.65*f)*V; al=vec3(.7); }\nelse if(id<9.5){ al=vec3(.50,.46,.40); if(n.y<.5) al=vec3(.62,.58,.5)*(.8+.3*n2(vec2(p.x*3.,p.y*330.))); }\nelse if(id<10.5){ al=vec3(.23,.115,.075); if(n.y<.5) al=vec3(.60,.56,.48)*(.8+.3*n2(vec2(p.x*3.,p.y*330.))); }\nelse if(id<11.5){ float w=.70+.42*n2(p.xz*vec2(150.,46.)); al=vec3(.50,.465,.41)*w; al*=1.-.10*smoothstep(.30,.42,abs(fract(p.z*17.)-.5)); }\nelse if(id<12.5){ float b=n2(p.xy*46.+p.z*39.); al=vec3(.62,.575,.505)*(.72+.38*b)*(.92+.12*fbm(p.xy*6.+p.z*5.)); }\nelse if(id<13.5){ al=vec3(.34,.165,.105)*(.80+.30*n2(vec2(p.x*90.+p.z*70.,p.y*120.))); }\nelse if(id<14.5){ al=vec3(.040,.039,.040); gl=.22; }\nelse { al=vec3(.66,.63,.58); gl=.25; }\nfloat A=ao(p,n), e=energy(p,n); return vec4(al*e*A+em,0.); }\nvoid main(){\nvec2 u=(gl_FragCoord.xy-R*.5)/R.x*VW; float vh=R.y/R.x*VW, cy=-HP+vh*.5; vec3 ro=vec3(0.,1.02,5.2), rd=normalize(vec3(u.x,u.y+cy-ro.y,-5.2)), c=vec3(0.); float w=1., t=2.6;\nfor(int b=0;b<2;b++){\nvec2 h=vec2(1.,0.); int st=b==0?135:50; for(int i=0;i<135;i++){ if(i>=st) break; h=map(ro+rd*t); if(h.x<.0008*t||t>9.) break; t+=h.x*.80; } if(t>9.) break;\nvec3 P=ro+rd*t, n=nor(P,.0010*max(1.,t*.5)); float gl; c+=shadeP(P,n,h.y,gl).rgb*w; if(b>0||gl<.1) break;\nvec3 q=reflect(rd,n); if(P.y<.02) q=normalize(q+.045*(vec3(n2(P.xz*90.),n2(P.zx*70.),n2(P.xy*50.+P.z*40.))-.5)); w=(.04+.70*pow(1.-max(dot(-rd,n),0.),5.))*gl*2.;\nfloat s=q.z<0.?-P.z/q.z:-1.; vec2 f=P.xy+q.xy*s; float s2=q.z<0.?(.46-P.z)/q.z:-1.; bool clear=s2<0.||P.y+q.y*s2>.335; if(V<.5&&s>0.&&P.z>0.&&clear&&abs(f.x)<OW&&f.y>OB&&f.y<OB+OH){ f=(f-vec2(0.,.62))/vec2(.74,.13); c+=5.*exp(-dot(f,f)*1.5)*w; break; }\nro=P+n*.01; rd=q; t=.02; }\ngl_FragColor=vec4(sqrt(clamp(c/3.,0.,1.)),1.);\n}\n", "hearth": "uniform sampler2D A,B; uniform float VW, HP, SX, RL;\nconst float OW=.88, OH=.44, OB=.50;\nvec3 heat(float i){ i=max(i,0.); return vec3(1.55*pow(i,1.25), .50*pow(i,2.3), .085*pow(i,5.)); }\nfloat ribbon(vec2 q,float s,float h,float cut){\nfloat t=T*(1.05+.11*s); if(q.y<-.05||q.y>h*1.7) return 0.; float y=q.y/h, x0=q.x;\nfloat w1=n2(vec2(q.x*3.1+s*7.,q.y*4.2-t*1.6))-.5, w2=n2(vec2(q.x*8.-s*3.,q.y*9.-t*2.8))-.5, w3=n2(vec2(q.x*21.+s,q.y*19.-t*4.4))-.5; float k=clamp(y+.08,0.,1.4);\nq.x+=(w1*.150+w2*.062+w3*.018)*k;\nfloat a=n2(vec2(q.x*5.2+s*9.,t*.55+s)), b=n2(vec2(q.x*11.5-s*5.,t*1.25)), c=n2(vec2(q.x*1.7+s*3.,t*.32));\nfloat tong=(.16+.95*a*a*1.25+.30*b)*(.55+.75*c); tong*=smoothstep(cut,cut-.10,abs(x0));\nfloat yy=y/max(tong,.02); float tear=n2(vec2(q.x*12.+s*4.,q.y*8.-t*3.)); float v=1.02-pow(max(yy,0.),1.25)-(1.-smoothstep(.25,.65,tear))*yy*.55;\nfloat f1=1.-abs(2.*n2(vec2(q.x*24.+s*5.,q.y*4.6-t*2.5))-1.), f2=1.-abs(2.*n2(vec2(q.x*52.-s*3.,q.y*9.-t*3.9))-1.); float st=mix(.95,.34+.60*f1*f1+.32*f2*f2,smoothstep(.02,.40,y));\nreturn smoothstep(.0,.60,v)*st*(1.15-.55*clamp(yy,0.,1.2))*smoothstep(-.03,.045,q.y)*smoothstep(cut,cut-.05,abs(x0)); }\nvoid main(){\nvec2 q=gl_FragCoord.xy/R; q.x+=SX; q.x=1.-abs(1.-q.x); vec3 a=texture2D(A,q).rgb,b=texture2D(B,q).rgb; a=a*a*3.; b=b*b*3.; vec3 warm=mix(vec3(1.75,.74,.28),vec3(1.2,.85,.55),WH*.5);\nvec2 u=(q-.5)*vec2(VW,R.y/R.x*VW); u.y+=-HP+.5*R.y/R.x*VW; vec3 c=a*warm*1.05*FL+b*vec3(1.22,.88,.58)*RL;\nfloat mk=step(abs(u.x),OW-.004)*step(OB+.004,u.y)*step(u.y,OB+OH-.004);\nif(mk>.5){ vec2 p=vec2(u.x*1.038,1.02+(u.y-1.02)*1.038); float base=.535;\nvec2 m=vec2(p.x*1.05,(p.y-base-.02)*1.04); float g=ribbon(m+vec2(.05,0.),11.,.30,.74); c+=heat(g*.62)*.22*mix(1.,.55,WH);\nfloat I=ribbon(p-vec2(0.,base+.012),1.,.33,.78)*.62+ribbon(p-vec2(.03,base+.004),2.7,.27,.80)*.55; c=c*(1.-.4*clamp(I,0.,1.))+heat(min(I,1.12))*1.25;\nfor(int r=0;r<3;r++){ float k=float(r), sz=.030+.007*k; vec2 g=vec2(p.x/sz+k*.5+h1(vec2(k,9.)),0.); float id=floor(g.x); float h=h1(vec2(id,k+31.)); float cy=OB+.030-.013*k+.007*h; vec2 e=vec2((fract(g.x)-.5)*sz*1.02,p.y-cy)/vec2(sz*(.50+.14*h),sz*(.40+.16*h1(vec2(id,k+3.)))); float r2=dot(e,e); if(r2<1.){ vec3 n=vec3(e,sqrt(1.-r2)); float up=clamp(n.y*.7+.35,0.,1.); vec3 s=vec3(.012,.011,.011)*(.6+.9*h)+vec3(1.5,.55,.17)*FL*(.010+.10*pow(up,3.))*(.4+.6*n2(vec2(p.x*5.,T*1.3+k)))*(.7+.6*n2(p*160.)); c=mix(c,s,smoothstep(1.,.90,r2)); } }\nfloat J=ribbon(p-vec2(-.02,base-.008),6.3,.17,.76)*.52; c=c*(1.-.15*clamp(J,0.,1.))+heat(min(J,1.))*.80;\nc+=vec3(1.,.27,.05)*.055*FL*exp(-abs(p.y-base-.06)*7.)*smoothstep(OW,OW-.25,abs(p.x));\nc+=vec3(.012,.011,.010)*smoothstep(.05,.0,abs(fract((u.x+u.y*.55)*.55+.18)-.5)-.10)*RL; }\nvec2 d=max(abs(u-vec2(0.,OB+.13))-vec2(.70,.03),0.); c+=vec3(1.,.30,.06)*FL*.050/(1.+dot(d,d)*18.);\ngl_FragColor=vec4(finish(c,q),1.);\n}\n", "fjord": "uniform float V, HZ, SS;\nfloat hs(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }\nfloat vn(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y); }\nfloat ridge(vec2 p,int oc){ float a=0.,k=.56,w=1.; p+=.35*vec2(vn(p*.7+3.),vn(p*.7+9.)); for(int i=0;i<9;i++){ if(i>=oc) break; float n=1.-abs(2.*vn(p)-1.); n*=n; a+=n*k*w; w=clamp(n*1.75,0.,1.); k*=.50; p=mat2(1.62,1.21,-1.21,1.62)*p+7.3; } return a; }\nfloat ter(vec2 p,int oc){ float ax=abs(p.x-.35+.55*sin(p.y*.33)); float side=smoothstep(.55+.10*p.y,2.6+.30*p.y,ax), far=smoothstep(8.5,13.5,p.y); float e=max(side,far*.92); if(e<.001) return -.02; return e*(.05+1.62*ridge(p*.40+vec2(4.7,1.3),oc))-.02-.03*(1.-e); }\nfloat sho(vec2 p){ float s=10.2+2.2*sin(p.x*.22+.8)+2.6*smoothstep(2.,9.,abs(p.x+1.))*sign(p.x+3.)*-.3-.10*p.x+1.3*vn(p*.45); float h=(s-p.y)*.13; h=min(h,.42+.10*vn(p*.5)); vec2 g=p*.62; vec2 i=floor(g),f=g-i; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(float(x),float(y)); float r=hs(i+o+3.); if(r>.52){ vec2 c=o+vec2(hs(i+o+7.),hs(i+o+11.))*.8+.1-f; float d=length(c*vec2(1.,1.25)), z=(.22+.42*(r-.52)/.48); float b=sqrt(max(0.,1.-d*d/(z*z)))*z*1.02; h=max(h,b*smoothstep(s+4.2,s+1.,p.y+2.*r)-.08-.04*max(p.y-s,0.)); } } return h+.075*vn(p*1.7)+.030*vn(p*5.)+.012*vn(p*17.); }\nfloat bx(vec3 p,vec3 b){ vec3 d=abs(p)-b; return min(max(d.x,max(d.y,d.z)),0.)+length(max(d,0.)); }\nvec3 ry(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z); }\nvec2 cabin(vec3 p,float s){ vec3 q=p; float w=bx(q-vec3(0.,2.6,0.),vec3(4.2,1.35,2.6)); vec3 r=q-vec3(0.,3.95,0.); float g=max(max(abs(r.z)*.62+r.y*.80-1.62,-r.y),abs(r.x)-4.2); w=min(w,g); vec3 k=r; k.y-=.16; float sn=max(max(abs(k.z)*.62+k.y*.80-1.82,max(-(abs(r.z)*.62+r.y*.80-1.60),-(r.y+.28))),abs(r.x)-4.55); vec2 d=vec2(w,2.); if(sn<d.x) d=vec2(sn,3.); vec3 t=q; t.x=mod(t.x+1.4,2.8)-1.4; float po=max(max(abs(t.x)-.11,abs(abs(q.z)-2.2)-.11),max(abs(q.x)-4.3,q.y-1.4)); if(po<d.x) d=vec2(po,4.); float de=bx(q-vec3(0.,1.22,3.4),vec3(4.7,.10,1.1)); if(de<d.x) d=vec2(de,3.); float ch=bx(q-vec3(2.2,5.75,-.5),vec3(.28,.65,.28)); if(ch<d.x) d=vec2(ch,4.); return d; }\nvec2 huts(vec3 p,out vec3 l,out float id){ vec2 d=vec2(1e3,0.); l=vec3(0.); id=0.; for(int i=0;i<4;i++){ float k=float(i); vec3 c=i==0?vec3(33.,0.,104.):i==1?vec3(47.,0.,112.):i==2?vec3(62.,0.,108.):vec3(76.,0.,121.); vec3 q=ry(p-c,.38-.22*k); q.z=-q.z; vec2 e=cabin(q,k); if(e.x<d.x){ d=e; l=q; id=k; } } return d; }\nvoid main(){\nvec2 p=(gl_FragCoord.xy-vec2(CX,0.))/SS; vec3 rd=normalize(vec3(p.x,p.y-HZ,1.30)); vec4 o=vec4(0.); vec3 L=normalize(vec3(-.62,.46,-.42)); float hm=1.75;\nfloat t=4.,h=1.; bool hit=false; if(rd.y<-.02){ for(int i=0;i<90;i++){ vec3 q=vec3(0.,hm,0.)+rd*t; h=q.y-sho(q.xz); if(h<.004*t*.3){ hit=true; break; } if(q.y<0.||t>34.) break; t+=max(h*.55,.01); } }\nif(hit){ vec3 q=vec3(0.,hm,0.)+rd*t; float e=.03+.002*t; float a=sho(q.xz); vec3 n=normalize(vec3(a-sho(q.xz+vec2(e,0.)),e,a-sho(q.xz+vec2(0.,e)))); float rk=smoothstep(.86,.64,n.y+.16*(fbm(q.xz*2.)-.5))+smoothstep(.13,.03,q.y+.07*fbm3(q.xz*4.)); vec3 al=mix(vec3(.74,.80,.88)*(.94+.10*vn(q.xz*40.)),vec3(.060,.062,.066)*(.5+fbm(q.xz*9.)),clamp(rk,0.,1.)); float s=1.; for(int i=1;i<9;i++){ vec3 z=q+L*.16*float(i); s=min(s,(z.y-sho(z.xz))*5./(.16*float(i))+.55); } float li=max(dot(n,L),0.)*clamp(s,0.,1.); float sp=pow(max(vn(q.xz*150.)-.72,0.)/.28,6.)*2.; if(V<.5) o=vec4(al*(li*1.35+.34*(.5+.5*n.y))+vec3(sp*li),1.); else { o=vec4(0.,0.,0.,1.); } }\nelse {\nt=70.; vec3 l; float id=0.; vec2 d=vec2(1e3,0.); bool hh=false; if(p.x>.05&&rd.y<.10){ for(int i=0;i<90;i++){ d=huts(vec3(0.,hm,0.)+rd*t,l,id); if(d.x<.03){ hh=true; break; } if(t>175.) break; t+=d.x*.85; } if(rd.y*t+hm<0.) hh=false; }\nif(hh){ vec3 q=vec3(0.,hm,0.)+rd*t; vec3 n=vec3(0.),x1; float x2; for(int i=0;i<4;i++){ vec3 k=i==0?vec3(1.,-1.,-1.):i==1?vec3(-1.,-1.,1.):i==2?vec3(-1.,1.,-1.):vec3(1.); n+=k*huts(q+k*.03,x1,x2).x; } n=normalize(n); vec3 al=vec3(.72,.78,.86); vec3 em=vec3(0.); if(d.y<2.5){ float bd=abs(fract(l.x*2.6)-.5); al=(mod(id,3.)<.5?vec3(.30,.045,.030):mod(id,3.)<1.5?vec3(.32,.20,.055):vec3(.29,.045,.032))*(.72+.4*smoothstep(.0,.12,bd))*(.8+.4*vn(l.xy*3.)); vec2 w=vec2(mod(l.x+4.2,2.1)-1.05,l.y-2.75); if(l.z>2.4){ float fr=step(abs(w.x),.60)*step(abs(w.y),.62), gl=step(abs(w.x),.48)*step(abs(w.y),.50)*step(.035,abs(w.x))*step(.035,abs(w.y-.1)); al=mix(al,vec3(.70),fr); float on=step(.30,hs(vec2(floor((l.x+4.2)/2.1),id+3.))); em=vec3(1.,.55,.20)*gl*on*(1.1+.5*vn(l.xy*2.)); al=mix(al,vec3(.02),gl); } } else if(d.y>3.5) al=vec3(.06,.05,.045); float li=max(dot(n,L),0.); if(V<.5) o=vec4(al*(li*1.15+.30*(.5+.5*n.y)),1.); else { float wn=smoothstep(6.5,2.6,abs(l.z))*step(2.4,l.z)*smoothstep(3.6,.8,l.y); o=vec4(em*1.6+al*vec3(1.,.52,.18)*wn*.26,1.); } }\nelse if(rd.y>-.004){\nvec3 ro=vec3(0.,.003,0.); t=1.2; hit=false; float pr=0.; for(int i=0;i<380;i++){ vec3 q=ro+rd*t; h=q.y-ter(q.xz,6); if(h<.0011*t){ hit=true; break; } if(t>17.||q.y>1.9) break; pr=t; t+=max(h*.36,.0064*t); }\nif(hit){ for(int i=0;i<6;i++){ float m=(pr+t)*.5; vec3 q=ro+rd*m; if(q.y-ter(q.xz,8)<0.) t=m; else pr=m; } vec3 q=ro+rd*t; float e=.0035*t; float a=ter(q.xz,9); vec3 n=normalize(vec3(a-ter(q.xz+vec2(e,0.),9),e,a-ter(q.xz+vec2(0.,e),9))); float e2=.03+.006*t; float a2=ter(q.xz,5); vec3 nb=normalize(vec3(a2-ter(q.xz+vec2(e2,0.),5),e2,a2-ter(q.xz+vec2(0.,e2),5)));\nfloat nz=fbm(q.xz*7.+q.y*9.); float sn=smoothstep(.42,.60,n.y*.72+nb.y*.22+.22*(nz-.5)+.05*smoothstep(.2,.9,q.y)); vec3 al=mix(vec3(.052,.054,.060)*(.6+.8*nz),vec3(.76,.82,.90),sn); float tr=smoothstep(.34,.10,q.y+.16*(vn(q.xz*3.)-.5))*smoothstep(.45,.62,n.y+.2)*smoothstep(.36,.60,vn(q.xz*2.1+5.)*.6+vn(q.xz*8.)*.45); float sp=vn(q.xz*vec2(95.,60.)+q.y*140.); al=mix(al,vec3(.018,.026,.024)+vec3(.20,.23,.26)*step(.80,sp),tr*smoothstep(.20,.42,sp+.18));\nfloat s=1.; for(int i=1;i<20;i++){ float m=.05*float(i)*float(i)*.35+.03; vec3 z=q+L*m; s=min(s,.5+(z.y-ter(z.xz,5))*9./m); if(s<0.) break; } float li=max(dot(n,L),0.)*smoothstep(0.,1.,clamp(s,0.,1.)); if(V<.5) o=vec4(al*(li*1.45+.24*(.5+.5*nb.y)),.22+.78*exp(-max(t-1.5,0.)*.16)); else { float g=exp(-length((q-vec3(.052,.0,.125))*vec3(6.,14.,5.)))*0.; o=vec4(al*vec3(1.,.5,.18)*g,1.); } }\n} }\ngl_FragColor=vec4(sqrt(clamp(o.rgb/2.,0.,1.)),o.a);\n}\n", "aurora": "uniform sampler2D A,B; uniform float HZ, SS, SX;\nvec3 curtains(vec2 p,int st){\nfloat y=p.y-HZ; if(y<.0) return vec3(0.); vec3 rd=normalize(vec3(p.x*.95,y*.92+.05,1.)), s=vec3(0.); float jit=h1(gl_FragCoord.xy), fade=smoothstep(.015,.16,y), S=float(st);\nfor(int i=0;i<44;i++){ if(i>=st) break;\nfloat k=(float(i)+jit)/S; float h=.62+k*k*1.10+k*.34; vec2 q=rd.xz*(h/(rd.y+.10)); q.x+=.3;\nfloat w=n2(q*.33+vec2(T*.010,-T*.005)), w2=n2(q*.85+vec2(-T*.016,4.)), w3=n2(q*2.3+vec2(T*.03,8.)); vec2 r=q+vec2(w*2.6-1.3,w2*1.0+w3*.16);\nfloat a=abs(n2(vec2(r.x*.42+T*.007,r.y*.95+2.))-.5); float line=exp(-a*a*3400.)*1.35+.105*exp(-a*a*170.);\nfloat ray=.16+1.75*pow(n2(vec2(r.x*8.5+T*.07,r.y*1.4)),2.3)*(.45+1.1*n2(vec2(r.x*24.-T*.11,3.)))*(.7+.6*n2(vec2(r.x*61.+T*.2,6.))); float patchy=smoothstep(.30,.68,n2(q*.27+vec2(T*.008,9.)));\nfloat v=line*ray*patchy*(exp(-k*3.6)+.10*exp(-k*1.2))*smoothstep(0.,.035,k);\nvec3 col=mix(vec3(.20,1.05,.36),vec3(.13,.80,.42),smoothstep(.04,.35,k)); col=mix(col,vec3(.34,.19,.52),smoothstep(.34,.80,k)); col=mix(col,vec3(.56,.22,.36),smoothstep(.75,1.,k)*.7); col=mix(col,vec3(.80,.26,.52),smoothstep(.05,.0,k)*.45);\ns+=col*v; }\nreturn s*fade*.30*34./S; }\nvec3 sky(vec2 p,float re){\nfloat y=p.y-HZ; vec3 c=mix(vec3(.0125,.0285,.044),vec3(.0045,.0095,.024),smoothstep(0.,.42,y)); c=mix(c,vec3(.0018,.0036,.0110),smoothstep(.3,1.,y)); c+=vec3(.010,.030,.022)*exp(-y*6.);\nif(re<.5){ float mw=exp(-pow((p.x*.62-y+.30)*3.1,2.)), du=fbm(p*4.5+2.); c+=(vec3(.030,.033,.046)*smoothstep(.30,.75,du)+vec3(.010,.009,.010))*mw*.62;\nfor(int i=0;i<3;i++){ float k=float(i), sc=64.+k*58.; vec2 g=p*sc+k*7., id=floor(g); float r=h1(id+k*71.), th=.93-.03*k-.05*mw; if(r>th){ vec2 o=vec2(h1(id+11.),h1(id+23.))*.7+.15; float d=length(fract(g)-o), b=pow((r-th)/(1.-th),5.-k); vec3 sc3=mix(vec3(.70,.82,1.),vec3(1.,.80,.62),pow(h1(id+5.),2.)); c+=sc3*(exp(-d*d*mix(260.,130.,b))*(.05+1.25*b)*mix(1.,.45,k*.5))*(.82+.18*sin(T*(1.2+3.*h1(id+2.))+r*90.))*smoothstep(-.02,.22,y); } } }\nreturn c+curtains(p,re<.5?44:20); }\nvoid main(){\nvec2 f=gl_FragCoord.xy; f.x+=SX*R.x; vec2 p=(f-vec2(R.x*.5,0.))/SS; vec2 tq=f/R; tq.x=1.-abs(1.-tq.x); vec4 a=texture2D(A,tq); a.rgb*=a.rgb*2.; vec3 e=texture2D(B,tq).rgb; e*=e*2.; float m=smoothstep(.02,.18,a.a);\nfloat gl=.60+.40*n2(vec2(T*.045,3.)); vec3 al=vec3(.022,.105,.055)*gl, mo=vec3(.060,.065,.082); vec3 lt=mo+al*.42; if(p.y<HZ-.02) lt*=mix(1.,.62,smoothstep(HZ-.05,0.,p.y)); vec3 hz=vec3(.0105,.0245,.034)+al*.07; vec3 c;\nfloat near=smoothstep(.20,1.,a.a); vec3 land=mix(hz,a.rgb*lt,near);\nif(p.y>HZ||m>.6){ vec3 s=p.y>HZ?sky(p,0.):vec3(0.); c=mix(s,land,m)+e*.62; }\nelse { float d=HZ-p.y, z=1./(d+.010); vec2 w=vec2(p.x*z*1.2,z*1.6); float r1=fbm3(w*vec2(.9,1.7)+vec2(T*.03,T*.13))-.5, r2=n2(w*vec2(3.1,7.)+vec2(-T*.10,T*.35))-.5; float am=clamp(d*3.2,.04,1.); vec2 q=vec2(p.x+(r1*.040+r2*.012)*am,HZ+d*.985+(r1*.115+r2*.030)*am); vec2 tq=vec2(q.x*SS+R.x*.5,q.y*SS)/R; vec4 b=texture2D(A,tq); b.rgb*=b.rgb*2.; float mb=smoothstep(.02,.18,b.a)*step(HZ+.0005,q.y); vec3 s=sky(q,1.);\nvec3 st=vec3(0.); for(int i=0;i<5;i++){ float k=float(i); vec3 g=texture2D(B,(vec2(q.x*SS+R.x*.5,(HZ+d*(.55+.22*k)+r2*.02)*SS))/R).rgb; st+=g*g*2.; }\nc=mix(s,mix(hz,b.rgb*lt,smoothstep(.20,1.,b.a)),mb); float fr=mix(.90,.40,smoothstep(0.,.34,d)); c=c*fr*vec3(.82,.93,.96)+vec3(.0016,.0050,.0070); c+=st*.105*(.6+.8*smoothstep(-.1,.2,r2)); c+=vec3(.010,.022,.024)*exp(-d*140.); c=mix(c,land+e*.62,m); }\ngl_FragColor=vec4(finish(pow(c*1.55,vec3(1.10)),p),1.);\n}\n", "lampgeo": "uniform float G, VW, FXO;\nconst float SY0=.98, SY1=1.74, SR0=.66, SR1=.40;\nfloat sm(float a,float b,float k){ float h=clamp(.5+.5*(b-a)/k,0.,1.); return mix(b,a,h)-k*h*(1.-h); }\nfloat cyl(vec3 p,float r,float h,float e){ vec2 d=vec2(length(p.xz)-r+e,abs(p.y)-h+e); return min(max(d.x,d.y),0.)+length(max(d,0.))-e; }\nfloat bx(vec3 p,vec3 b,float e){ vec3 d=abs(p)-b+e; return min(max(d.x,max(d.y,d.z)),0.)+length(max(d,0.))-e; }\nvec3 ry(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z); }\nfloat sh(float y){ return mix(SR0,SR1,(y-SY0)/(SY1-SY0)); }\nvec4 cd(int i){ return i==0?vec4(-.24,-.34,.175,1.10):i==1?vec4(.17,.27,.200,.68):vec4(.60,-.08,.155,.38); }\nfloat candle(vec3 p,vec4 k){ vec3 q=p-vec3(k.x,0.,k.y); float h=(k.w-.06)*.5; float a=q.x*2.7+q.z*1.9+k.w*9.; float w=cyl(q-vec3(0.,.06+h,0.),k.z+.0035*sin(a+q.y*5.),h,.026); w=max(w,-(length(vec3(q.x,(q.y-k.w-.035)*1.5,q.z))-k.z*.72)); return min(w,cyl(q-vec3(0.,k.w-.005,0.),.010,.072,.004)); }\nfloat body(vec3 p){\nif(G>.5){ float d=bx(p-vec3(.07,.034,0.),vec3(.76,.026,.54),.024); for(int i=0;i<3;i++) d=min(d,candle(p,cd(i))); return d; }\nfloat r=length(p.xz); vec2 q=vec2(r,p.y); float foot=cyl(p-vec3(0.,.035,0.),.255,.035,.018); float b=(length((q-vec2(0.,.42))/vec2(.315,.345))-1.)*.30; float n=cyl(p-vec3(0.,.79,0.),.052,.13,.01); b=sm(b,n,.10); b=sm(b,foot,.05); b=min(b,cyl(p-vec3(0.,.915,0.),.075,.018,.008)); return min(b,cyl(p-vec3(0.,1.05,0.),.016,.18,.004)); }\nfloat capx(vec3 p,vec3 a,vec3 b,float r0,float r1){ vec3 q=p-a,d=b-a; float h=clamp(dot(q,d)/dot(d,d),0.,1.); return length(q-d*h)-mix(r0,r1,h); }\nfloat things(vec3 p){\nif(G>.5) return 9.;\nvec3 q=ry(p-vec3(-1.22,.055,.12),.22); float d=bx(q,vec3(.43,.055,.30),.012); q=ry(p-vec3(-1.19,.155,.10),-.10); d=min(d,bx(q,vec3(.38,.045,.27),.012)); q=ry(p-vec3(-1.24,.232,.13),.38); d=min(d,bx(q,vec3(.33,.032,.24),.010));\nq=p-vec3(1.12,.20,.22); float m=cyl(q,.175,.20,.02); m=max(m,-cyl(q-vec3(0.,.05,0.),.15,.20,.02)); vec3 h=q-vec3(.19,.0,.05); h=ry(h,.25); float tr=length(vec2(length(h.xy)-.105,h.z))-.024; tr=max(tr,-(length(q.xz)-.16)); m=min(m,tr); return min(d,m); }\nfloat shade(vec3 p){ if(G>.5||p.y>SY1+.02||p.y<SY0-.02){ if(G>.5) return 9.; } float y=clamp(p.y,SY0,SY1); float r=length(p.xz); vec2 a=vec2(SR0,SY0),b=vec2(SR1,SY1),q=vec2(r,p.y),d=b-a; float t=clamp(dot(q-a,d)/dot(d,d),0.,1.); return length(q-a-d*t)-.009; }\nfloat map(vec3 p){ return min(min(body(p),things(p)),min(shade(p),bx(p-vec3(0.,-.6,-.3),vec3(12.,.6,1.63),.035))); }\nvec3 nor(vec3 p){ vec3 n=vec3(0.); for(int i=0;i<4;i++){ vec3 k=i==0?vec3(1.,-1.,-1.):i==1?vec3(-1.,-1.,1.):i==2?vec3(-1.,1.,-1.):vec3(1.); n+=k*map(p+k*.0012); } return normalize(n); }\nfloat block(vec3 o,vec3 b){ if(G>.5) return 0.; vec3 d=b-o; float m=(SR1-SR0)/(SY1-SY0), k=SR0+m*(o.y-SY0), md=m*d.y; float A=dot(d.xz,d.xz)-md*md,B=dot(o.xz,d.xz)-k*md,D=dot(o.xz,o.xz)-k*k; float q=B*B-A*D; if(q<0.) return 0.; q=sqrt(q); float s=(-B-q)/A,y=o.y+s*d.y; if(s>.001&&s<.999&&y>SY0&&y<SY1) return 1.; s=(-B+q)/A; y=o.y+s*d.y; return (s>.001&&s<.999&&y>SY0&&y<SY1)?1.:0.; }\nfloat soft(vec3 o,vec3 b){ vec3 d=b-o; float l=length(d),t=.015+.05*h1(gl_FragCoord.xy+7.),r=1.,e=G>.5?.26:.46; d/=l; for(int i=0;i<22;i++){ vec3 p=o+d*t; float h=min(body(p),things(p)); r=min(r,8.*h/t); t+=clamp(h*.8,.015,.16); if(t>l-e||r<.01) break; } return clamp(r,0.,1.); }\nvec3 bulb(){ return vec3(0.,1.30,0.); }\nfloat light(vec3 p,vec3 n){\nvec3 B=bulb(); float e=0.;\nif(G<.5){ vec3 rn=texture2D(N,(floor(gl_FragCoord.xy)+.5)/256.).rgb; for(int i=0;i<16;i++){ float k=float(i); vec3 o=fract(rn+vec3(.0625*k,.618034*k,.754878*k)); vec3 b=B+vec3((o.x-.5)*.26,(o.y-.5)*.20,(o.z-.5)*.26); vec3 d=b-p; float r2=dot(d,d); e+=(1.-block(p,b))*max(dot(n,d)/sqrt(r2),0.)/(r2+.05); } e*=.051; }\nelse { for(int c=0;c<3;c++){ vec4 K=cd(c); vec3 F=vec3(K.x+FXO*(c==1?-1.:1.)*(c==2?.7:1.),K.w+.20,K.y); vec3 d=F-p; float r2=dot(d,d); float g0=max(dot(n,d)/sqrt(r2)*.95+.05,0.)/(r2+.10)*(c==0?.13:c==1?.62:.20); float s=0.;\nfor(int j=0;j<3;j++){ float g=float(j); vec3 o=F+vec3((g-1.)*.012,.030*(g-1.)+.005,(mod(g,2.)-.5)*.014)-p; float l=length(o),t=.02+.03*h1(gl_FragCoord.xy+g*9.),r=1.; o/=l; for(int i=0;i<44;i++){ float h=body(p+n*.012+o*t); if(h<.10) r=min(r,26.*h/t); t+=clamp(h*.88,.009,.22); if(t>l-.085||r<.01) break; } s+=clamp(r,0.,1.); }\ne+=g0*mix(.012,1.,s/3.); } }\nif(G<.5) e*=soft(p+n*.012,B);\nif(G<.5){ vec3 d=vec3(0.,1.34,0.)-p; float r2=dot(d,d); e+=.30*max(dot(n,d)/sqrt(r2)*.75+.25,0.)/(r2+.42); }\nreturn e; }\nfloat ao(vec3 p,vec3 n){ float a=0.,s=1.; for(int i=1;i<5;i++){ float h=.045*float(i); a+=(h-map(p+n*h))*s; s*=.75; } return clamp(1.-2.6*a,0.15,1.); }\nvec3 wood(vec2 u){ float pl=floor(u.y/.52); u.x+=pl*3.7; float w=fbm3(vec2(u.x*.55,u.y*2.6+pl*5.)); float g=.5+.5*sin((u.y*13.+w*10.+n2(vec2(u.x*.7,u.y*5.))*4.)); float f=n2(vec2(u.x*3.5,u.y*95.)), f2=n2(vec2(u.x*9.,u.y*230.)); vec3 c=mix(vec3(.20,.098,.048),vec3(.40,.215,.112),g*.45+w*.5); c*=.76+.26*f+.14*f2; float sm=abs(fract(u.y/.52)-.5)*.52; c*=1.-.65*smoothstep(.252,.259,sm); return c; }\nvec3 wallc(vec3 p){ return vec3(.60,.565,.52)*(.955+.05*fbm(p.xy*9.)+.035*n2(p.xy*85.)); }\nconst float WZ=-1.05;\nvec4 shadeCol(vec3 p,vec3 rd){\nfloat a=atan(p.x,p.z), y=(p.y-SY0)/(SY1-SY0); vec3 o=vec3(p.x,p.y,p.z); vec3 d=o-bulb(); float r2=dot(d,d); vec3 n=normalize(vec3(p.x,.34*length(p.xz),p.z)); float thru=max(dot(n,normalize(d)),0.)/(r2+.055); float back=.30/(r2+.3);\nfloat we=.90+.07*n2(vec2(a*260.,p.y*22.))+.07*n2(vec2(a*36.,p.y*330.))+.05*n2(vec2(a*9.,p.y*9.)); float f=abs(dot(n,rd)); float e=(thru*.205+back*.42)*we*(.60+.40*f); float rib=abs(fract(a/6.2832*8.+.25)-.5)*6.2832/8.*length(p.xz);\ne*=1.-.16*smoothstep(.012,.0,rib); float trim=smoothstep(.030,.022,min(y,1.-y)); e*=1.-.62*trim; return vec4(vec3(e)*vec3(1.04,1.,.93),.72*(1.-.4*trim)); }\nvec4 surf(vec3 ro,vec3 rd,float t0,int st,out vec3 P,out vec3 NN,out float gl){\nfloat t=t0,h=1.; gl=0.; P=vec3(0.); NN=vec3(0.,0.,1.); float tw=rd.z<0.?(WZ-ro.z)/rd.z:99.; for(int i=0;i<110;i++){ if(i>=st) break; h=map(ro+rd*t); if(h<.0011*t||t>tw) break; t+=h*.86; }\nif(t>=tw||h>.02){ t=min(tw,t); if(tw>98.) return vec4(0.); vec3 p=ro+rd*tw; vec3 n=normalize(vec3((fbm3(p.xy*26.)-fbm3(p.xy*26.+vec2(.5,0.)))*.10,(fbm3(p.xy*26.)-fbm3(p.xy*26.+vec2(0.,.5)))*.10,1.)); float a=smoothstep(-.1,.5,p.y); P=p; NN=n; vec3 al=wallc(p); if(p.y<-.0) return vec4(al*.02,.02); return vec4(al*light(p,n)*(.55+.45*a),dot(al,vec3(.33))*(.6+.4*a)); }\nvec3 p=ro+rd*t,n=nor(p); P=p; NN=n; float sd=shade(p),bd=body(p),td=things(p),tb=bx(p-vec3(0.,-.6,-.3),vec3(12.,.6,1.63),.035);\nif(sd<min(min(bd,td),tb)){ return shadeCol(p,rd); }\nfloat A=ao(p,n); vec3 al; float e=light(p,n);\nif(bd<td&&bd<tb){\nif(G>.5){ if(p.y>.078){ vec4 K=cd(0); float bd2=9.; for(int c=0;c<3;c++){ vec4 k=cd(c); float z=length(p.xz-k.xy)-k.z; if(z<bd2){ bd2=z; K=k; } } vec2 q=p.xz-K.xy; if(p.y>K.w-.045&&length(q)<.022) return vec4(vec3(.05),.02); float dn=K.w-p.y, up=exp(-max(dn,0.)*3.3), top=exp(-max(dn,0.)*13.); al=vec3(.87,.81,.70); float dr=fbm(vec2(atan(q.x,q.y)*3.,p.y*4.)); vec3 c=al*(e*.40+(.030+1.25*top+.42*up)*(.88+.24*dr)); gl=.12; return vec4(c,.42*A); } al=vec3(.020,.019,.019)*(.85+.3*fbm3(p.xz*24.)); gl=.16; return vec4(al*e*A,.10*A); }\nif(p.y>.88||p.y<.07){ al=vec3(.36,.27,.14); gl=.6; } else { float c=fbm(vec2(atan(p.x,p.z)*3.,p.y*8.)); al=mix(vec3(.075,.125,.145),vec3(.110,.175,.190),c); al*=.94+.12*fbm3(p.xy*34.); gl=.42; } return vec4(al*e*A*1.2,dot(al,vec3(.33))*A); }\nif(td<tb){\nif(p.x<0.){ float pg; if(p.y<.112) { vec3 q=ry(p-vec3(-1.22,.055,.12),.22); pg=step(abs(q.y),.043)*step(.0,max(q.z-.285,q.x-.415)); al=vec3(.23,.055,.045); } else if(p.y<.202){ vec3 q=ry(p-vec3(-1.19,.155,.10),-.10); pg=step(abs(q.y),.034)*step(0.,max(q.z-.255,q.x-.365)); al=vec3(.055,.095,.15);} else { vec3 q=ry(p-vec3(-1.24,.232,.13),.38); pg=step(abs(q.y),.022)*step(0.,max(q.z-.226,q.x-.316)); al=vec3(.40,.30,.16);} al=mix(al*(.85+.3*fbm3(p.xz*30.)),vec3(.62,.55,.42)*(.7+.4*n2(vec2(p.x*3.,p.y*330.))),pg); gl=.05*(1.-pg); }\nelse { al=vec3(.60,.565,.50)*(.88+.2*fbm3(p.xy*vec2(6.,40.))); al=mix(al,vec3(.12,.17,.19),smoothstep(.27,.285,p.y+.01*n2(p.xz*30.))); vec3 q=p-vec3(1.12,.20,.22); if(length(q.xz)<.155&&p.y>.1&&p.y<.36) al*=.35; gl=.28; }\nreturn vec4(al*e*A,dot(al,vec3(.33))*A); }\nal=p.y>-.03?wood(p.xz):wood(vec2(p.x,p.y*1.5+.3))*(p.y<-.13?.45:.8); if(abs(p.y+.135)<.006) al*=.2; gl=p.y>-.02?(G>.5?.26:.5):.12; return vec4(al*e*A,dot(al,vec3(.33))*A);\n}\nvoid main(){\nvec2 u=(gl_FragCoord.xy-R*vec2(.5,.5))/R.x*VW; float vh=R.y/R.x*VW; float cy=-.62+vh*.5; if(G>.5) cy=-.55+vh*.5;\nvec3 ro=vec3(0.,1.30,7.2), ta=vec3(0.,.0,0.); vec3 rd=normalize(vec3(u.x,(u.y+cy)-ro.y+.0,-7.2));\nvec3 P,N1; float gl; vec4 c=surf(ro,rd,4.2,110,P,N1,gl);\nif(gl>.02){ vec3 r=reflect(rd,N1); float fr=.040+.75*pow(1.-max(dot(-rd,N1),0.),5.); vec3 P2,N2; float g2; vec4 k=surf(P+N1*.01,normalize(r+.012*(vec3(n2(P.xz*70.),n2(P.zx*61.),n2(P.xy*50.+P.z*40.))-.5)),.015,46,P2,N2,g2); float s=gl*fr*(P.y<.004?1.9:1.5); c.rgb+=k.rgb*s; c.a+=k.a*s*.6; }\ngl_FragColor=vec4(sqrt(clamp(c.rgb/3.,0.,1.)),sqrt(clamp(c.a,0.,1.)));\n}\n", "lampmix": "uniform sampler2D A, B; uniform float SW; uniform float EX, FI, SX, FLM, SC; uniform vec3 FP;\nvoid main(){\nvec2 q=gl_FragCoord.xy/R; q.x+=SX; vec4 k=texture2D(A,vec2(q.x,q.y)); if(FLM>.5) k=mix(k,texture2D(B,vec2(q.x,q.y)),SW); vec3 v=k.rgb*k.rgb*3.; float a=k.a*k.a;\nvec3 col=pow(max(C,.0),vec3(2.2)); col/=max(dot(col,vec3(.35,.55,.10)),.08)*.55+.45*max(col.r,max(col.g,col.b));\nvec3 c=v*col*EX*FL+a*col*FI*(.85+.15*FL)+a*vec3(.0035,.0045,.007);\nfloat mm=max(c.r,max(c.g,c.b)); c=mix(c,mm*mix(vec3(1.,.80,.58),col/max(col.r,max(col.g,col.b)),.45),smoothstep(.35,2.2,mm)*.42*(1.-smoothstep(1.05,2.2,col.b/max(col.r,.01))));\nif(FLM>.5) for(int i=0;i<3;i++){\nvec4 K=i==0?vec4(-.24,-.34,1.10,1.):i==1?vec4(.17,.27,.68,1.08):vec4(.60,-.08,.38,.86); float z=7.2/(7.2-K.y), k=float(i); vec2 w0=vec2(K.x*z,1.30+(K.z+.060-1.30)*z); vec2 F=FP.xy+vec2(w0.x,w0.y-.84)*SC; float S=FP.z*K.w;\nvec2 p=(gl_FragCoord.xy-F)/S; float sw=(i==1?-1.:1.)*.30*(SW-.5)+.05*(n2(vec2(T*5.,7.+k*9.))-.5); float hh=1.+.16*(FL-1.)+.12*(n2(vec2(T*2.6,4.+k*13.))-.5); p.y/=hh; p.x-=sw*max(p.y,0.)*max(p.y,0.)*1.5;\nfloat y=p.y; float w=.165*pow(clamp(y+.02,0.,1.),.42)*pow(clamp(1.-y,0.,1.),.80)*1.75; float d=abs(p.x)/max(w,.0008); float in1=smoothstep(1.04,.72,d)*step(0.,y)*step(y,1.);\nvec3 f=mix(vec3(2.8,1.25,.26),vec3(4.2,2.9,1.35),smoothstep(1.,.15,d)*smoothstep(.12,.42,y)); f*=mix(.30,1.,smoothstep(.02,.34,y)); float bl=smoothstep(.30,.0,y)*in1; f=mix(f,vec3(.10,.25,1.05)*(.45+.9*smoothstep(.3,1.,d)),bl*.8);\nvec3 tint=mix(vec3(1.),col*vec3(1.,1.45,2.6)*.75,.35); c=mix(c,f*tint*1.35*min(1.,.55+EX*.25),in1*.97); float r=length((gl_FragCoord.xy-F-vec2(0.,S*.45))/S*vec2(1.,.85)); c+=col*EX*FL*(.050*exp(-r*1.7)+.010*exp(-r*.55)); }\ngl_FragColor=vec4(finish(c,q),1.);\n}\n"};
+  var gT0 = Date.now();
+  function glTime() { return ((Date.now() - gT0) / 1000) % 3000 + 5; }
+  function Engine(id, parent) {
+    var cv = document.createElement('canvas'), o = { alpha: false, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false }, g, hp, d, s = 1, i, E;
+    cv.id = id; try { g = cv.getContext('webgl', o) || cv.getContext('experimental-webgl', o); } catch (e) {} if (!g) { return null; }
+    hp = g.getShaderPrecisionFormat(g.FRAGMENT_SHADER, g.HIGH_FLOAT); if (!hp || hp.precision < 23) { return null; }
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+    E = { cv: cv, g: g, P: {}, ok: true, bk: null, job: null, par: g.getExtension('KHR_parallel_shader_compile'), ms: {} };
+    function tex(w, h, data, m) { var t = g.createTexture(); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, data); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, m); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, m); return t; }
+    d = new Uint8Array(262144); for (i = 0; i < d.length; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = (s >> 16) & 255; }
+    E.noise = tex(256, 256, d, g.REPEAT); E.fb = g.createFramebuffer();
+    function build(n) { var p = g.createProgram(), k = [['VERTEX_SHADER', 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'], ['FRAGMENT_SHADER', GLS.common + GLS[n]]], sh = []; k.forEach(function (q) { var x = g.createShader(g[q[0]]); g.shaderSource(x, q[1]); g.compileShader(x); g.attachShader(p, x); sh.push(x); }); g.bindAttribLocation(p, 0, 'a'); g.linkProgram(p); return { p: p, sh: sh, n: 0 }; }
+    /* compiling can take a moment: ask again on the next frame instead of freezing */
+    E.ready = function (n) {
+      var p = E.P[n], c, i, u; if (!p) { E.P[n] = build(n); return false; } if (p.u) { return true; }
+      if (E.par) { if (!g.getProgramParameter(p.p, E.par.COMPLETION_STATUS_KHR)) { return false; } } else if (p.n++ < 2) { return false; }
+      if (!g.getProgramParameter(p.p, g.LINK_STATUS)) { throw new Error(n + ': ' + (g.getShaderInfoLog(p.sh[1]) || g.getProgramInfoLog(p.p) || 'link')); }
+      u = {}; c = g.getProgramParameter(p.p, g.ACTIVE_UNIFORMS); for (i = 0; i < c; i++) { var nm = g.getActiveUniform(p.p, i).name; u[nm] = g.getUniformLocation(p.p, nm); }
+      g.useProgram(p.p); if (u.N) { g.uniform1i(u.N, 0); } if (u.A) { g.uniform1i(u.A, 1); } if (u.B) { g.uniform1i(u.B, 2); } p.u = u; return true;
+    };
+    E.set = function (n, v) { var p = E.P[n], k, x, l; g.useProgram(p.p); for (k in v) { l = p.u[k]; if (l) { x = v[k]; if (typeof x === 'number') { g.uniform1f(l, x); } else if (x.length === 2) { g.uniform2f(l, x[0], x[1]); } else { g.uniform3f(l, x[0], x[1], x[2]); } } } };
+    E.sync = function () { g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); };
+    E.screen = function (n, v, w, h, tx) {
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h);
+      if (tx) { g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, tx[0]); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, tx[1] || tx[0]); } g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, E.noise);
+      v.R = [w, h]; E.set(n, v); g.drawArrays(g.TRIANGLES, 0, 3);
+    };
+    function dims(mp, cw, ch) { var q = Math.min(2, Math.sqrt(mp * 1e6 / (cw * ch))); return [Math.max(48, Math.round(cw * q)), Math.max(48, Math.round(ch * q))]; }
+    function pass(n, t, v, w, h, y0, y1) { g.bindFramebuffer(g.FRAMEBUFFER, E.fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); g.viewport(0, 0, w, h); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, E.noise); v.R = [w, h]; E.set(n, v); g.enable(g.SCISSOR_TEST); g.scissor(0, y0, w, y1 - y0); g.drawArrays(g.TRIANGLES, 0, 3); g.disable(g.SCISSOR_TEST); }
+    function drop(b) { if (b) { b.tex.forEach(function (t) { g.deleteTexture(t); }); } }
+    /* shapes and light are worked out once per size: first a quick rough version, then a sharp one in strips */
+    E.bake = function (key, n, uni, cw, ch, cap) {
+      if (!E.ready(n)) { return E.bk && E.bk.key === key ? E.bk : null; }
+      var b = E.bk, z, v, t, i, t0, f = window.nsMP, mp, cost;
+      if (!b || b.key !== key) {
+        drop(b); drop(E.job); E.job = null;
+        if (!E.ms[n] && !f) { z = dims(0.1, cw, ch); v = uni(z[0], z[1]); t = tex(z[0], z[1], null, g.CLAMP_TO_EDGE); i = Math.round(z[1] * 0.4); pass(n, t, v[0], z[0], z[1], 0, 2); E.sync(); t0 = Date.now(); pass(n, t, v[0], z[0], z[1], i, i + Math.round(z[1] / 12)); E.sync(); E.ms[n] = Math.max(1, Date.now() - t0) * 120; g.deleteTexture(t); }
+        z = dims(f || clamp(260 / (E.ms[n] * uni(9, 9).length), 0.025, 0.12), cw, ch); v = uni(z[0], z[1]); t = v.map(function () { return tex(z[0], z[1], null, g.CLAMP_TO_EDGE); }); t0 = Date.now(); for (i = 0; i < v.length; i++) { pass(n, t[i], v[i], z[0], z[1], 0, z[1]); }
+        if (!f) { E.sync(); E.ms[n] = Math.max(2, Date.now() - t0) * 1e6 / (z[0] * z[1] * v.length); } E.bk = { key: key, tex: t, hi: !!f }; return E.bk;
+      }
+      if (!b.hi) {
+        if (!E.job) { mp = Math.max(0.16, Math.min(cap || 3.2, 2600 / (E.ms[n] * uni(9, 9).length), cw * ch * Math.pow(Math.min(2, window.devicePixelRatio || 1), 2) / 1e6)); z = dims(mp, cw, ch); v = uni(z[0], z[1]); cost = E.ms[n] * mp; E.job = { tex: v.map(function () { return tex(z[0], z[1], null, g.CLAMP_TO_EDGE); }), v: v, w: z[0], h: z[1], i: 0, y: 0, st: Math.max(6, Math.ceil(z[1] * 20 / cost)) }; }
+        var j = E.job, y1 = Math.min(j.h, j.y + j.st * (E.slow ? 4 : 1)); pass(n, j.tex[j.i], j.v[j.i], j.w, j.h, j.y, y1); j.y = y1; if (j.y >= j.h) { j.y = 0; j.i++; } if (j.i >= j.v.length) { drop(b); E.bk = { key: key, tex: j.tex, hi: true }; E.job = null; }
+      }
+      return E.bk;
+    };
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); E.ok = false; if (cv.parentNode) { cv.parentNode.removeChild(cv); } if (E.onlost) { E.onlost(); } });
+    parent.insertBefore(cv, parent.firstChild); return E;
+  }
+  function wob(t, a, b, c) { return Math.sin(t * a) * Math.sin(t * b + 1.3) * 0.6 + Math.sin(t * c + Math.sin(t * a * 0.7)) * 0.4; }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+
+  /* ---------- the coast at Scheveningen with the weather, light, moon and tide of this moment ---------- */
+  function sunAlt(sec) { var d = sec / 86400 - 10957.5, M = RAD * (357.5291 + 0.98560028 * d), C1 = RAD * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M)), s = eq(M + C1 + RAD * 102.9372 + Math.PI, 0), lat = RAD * (S.place ? S.place.lat : 52.1), lon = RAD * (S.place ? S.place.lon : 4.3), H = RAD * (280.16 + 360.9856235 * d) + lon - s.ra; return Math.asin(Math.sin(lat) * Math.sin(s.dec) + Math.cos(lat) * Math.cos(s.dec) * Math.cos(H)) / RAD; }
+  function coastBase(cx) { return { T: glTime(), L: 1, CX: cx, WH: 0, SA: -30, CC: 0.3, RN: 0, SNW: 0, FG: 0, WV: 0.9, WD: 14, TD: 0.5, PR: 1, GR: 0, FLS: 0, MR: 0.06, MF: 0, MD: 0, MNA: 0, SP: [0, -1], MP: [0, -1], SV: 0 }; }
+  /* box: css size, horizon and strip in css px; sky: where sun and moon may stand */
+  function coastNow(w, h, box, sky) {
+    var q = w / box.w, c = cond(), u = coastBase(w * (0.5 - (box.off || 0))), ss = box.ss, st = sunTimes(c.t), sa = sunAlt(c.t), mo = c.moon || moonAt(c.t), f = (c.t - st[0]) / (st[1] - st[0]);
+    function pt(xf, alt, max) { var y = box.hy - (box.hy - sky.top) * Math.pow(clamp(alt / max, 0, 1), 0.8); return [(xf - 0.5) * box.w / ss, (box.h - y) / ss]; }
+    u.SS = ss * q; u.HZ = (box.h - box.hy) / ss; u.SB = box.sb / ss; u.PR = box.pr; u.SA = sa; u.CC = clamp(c.cc / 100, 0, 1); u.WD = c.wind; u.WV = clamp(seaOK() ? at(Sea.w, Date.now() / 1000) : c.wind / 26, 0.15, 2.6); u.TD = tideLevel(); u.SNW = c.white ? 1 : 0; u.FG = c.k === 'fog' ? 1 : 0;
+    if (c.k === 'rain' || c.k === 'storm') { u.RN = clamp(0.45 + c.v * 0.09 + (c.k === 'storm' ? 0.3 : 0), 0, 1); u.CC = 1; } if (c.k === 'snow') { u.CC = Math.max(u.CC, 0.97); }
+    if (c.wind > 40) { u.WV = Math.max(u.WV, 1.8); }
+    u.SP = pt((sky.sx || sky.x) + (sky.sr || sky.r) * (2 * clamp(f, 0, 1) - 1), sa, 60); if (sa < 0) { u.SP[1] = u.HZ + sa * 0.011; }
+    u.MR = box.mr / ss; if (mo.alt > -1.5) { u.MP = pt(sky.x + sky.r * clamp(mo.az / 120, -1, 1), mo.alt, 62); if (mo.alt < 0) { u.MP[1] = u.HZ + mo.alt * 0.02; } if (mo.alt < 14) { u.MP[1] -= 0.2 * clamp((sa + 7) / 5, 0, 1) * clamp((14 - mo.alt) / 7, 0, 1); } u.MF = mo.f; u.MD = -mo.rot; u.MNA = -(mo.q || 0); }
+    u.FLS = c.k === 'storm' ? Math.max(0, 1 - (Date.now() - bolt) / 420) * (0.6 + 0.4 * Math.sin(Date.now() / 23)) : 0; return u;
+  }
+
+  /* the clock page and the sea page share one live view */
+  var SE = null, seOn = false, seSlow = 0, seT0 = Date.now(), seTry = 0, seBox = null, seSky = null, seMP = 0.1, seEvery = 45, seLast = 0, seKey = '', seCost = 0, fxH = 0;
+  function bodyClass() { document.body.className = (seOn ? 'glon' : '') + (seaOpen ? ' seaview' : ''); }
+  function seInit() { if (SE || seTry > 4 || window.nsNoGL) { return; } seTry++; SE = Engine('sceneGL', $('day')); if (SE) { SE.onlost = seOff; } else { seTry = 9; } }
+  function seOff() { seOn = false; SE = null; seCost = 0; bodyClass(); sceneKey = ''; layout(); }
+  function seLayout() {
+    var W1 = window.innerWidth, H1 = window.innerHeight, top, w, sb, hy1, key; if (!SE) { return; }
+    if (seaOpen) { top = Math.max(200, $('seaCard').offsetTop); hy1 = Math.round(top * 0.56); seBox = { w: W1, h: H1, hy: hy1, sb: top - hy1 + 8, ss: Math.max(hy1 / 0.50, Math.min(W1 * 0.42, 560)), pr: W1 < H1 ? 0.66 : 1, mr: W1 < 700 ? 24 : 36 }; seSky = W1 < H1 ? { x: 0.4, r: 0.2, top: Math.min(156, hy1 - 40) } : { x: W1 < 900 ? 0.56 : 0.49, r: W1 < 900 ? 0.06 : 0.1, top: 50, sx: 0.42, sr: 0.16 }; }
+    else {
+      w = $('app').offsetWidth; top = $('land').offsetTop; sb = clamp(top * 0.25, 78, 128); hy1 = Math.round(top - sb); var ph = w < 700 && H1 > w;
+      seBox = { w: w, h: top + 90, hy: hy1, sb: sb - 4, ss: hy1 / 0.63, pr: ph ? 0.62 : W1 < H1 ? 0.8 : 1, mr: clamp(hy1 / 11, 19, 32) }; seSky = ph ? { x: 0.78, r: 0.07, top: 150, sx: 0.64, sr: 0.04 } : W1 < H1 ? { x: 0.60, r: 0.08, top: Math.min(262, hy1 * 0.7), sx: 0.58, sr: 0.055 } : { x: 0.645, r: 0.07, top: hy1 * 0.2, sx: 0.585, sr: 0.05 };
+    }
+    fxH = seBox.hy + Math.round(seBox.sb * 0.72); key = [seBox.w, seBox.h, seBox.hy].join(); if (key !== seKey) { seKey = key; SE.cv.style.width = seBox.w + 'px'; SE.cv.style.height = seBox.h + 'px'; seLast = 0; }
+    lit = clamp((sunAlt(C.t) + 3) / 7, 0, 1);
+    if (seOn) { sc.width = seBox.w * FR; sc.height = fxH * FR; sc.style.width = seBox.w + 'px'; sc.style.height = fxH + 'px'; var a = sunAlt(cond().t), n = clamp((a + 5) / 14, 0, 1), tw = Math.exp(-Math.pow((a - 0.6) / 5.2, 2)) * (cond().cc > 90 ? 0.3 : 1), p = arr(arr([5, 12, 22], [8, 34, 50], n), [36, 20, 36], tw); $('veil').style.top = ($('land').offsetTop - 52) + 'px'; $('veil').style.background = 'linear-gradient(180deg,' + css(p, 0) + ' 0,' + css(p, 0.84) + ' 70px,' + css(p, 0.96) + ' 112px,' + css(p) + ' 138px)'; }
+  }
+  function seDraw(mp) { var s = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(mp * 1e6 / (seBox.w * seBox.h))), w = Math.max(64, Math.round(seBox.w * s)), h = Math.max(64, Math.round(seBox.h * s)); SE.screen('coast', coastNow(w, h, seBox, seSky), w, h); }
+  function seStep() {
+    var n = Date.now(), t0, px, best; if (!SE) { return; }
+    try {
+      if (!SE.ready('coast')) { return; } if (!seBox || !seOn) { seLayout(); } if (n - seSlow > 60000) { seSlow = n; C = cond(); seLayout(); }
+      if (!seCost) { if (window.nsMP) { seCost = 1; seMP = window.nsMP; seEvery = 200; } else { seDraw(0.05); SE.sync(); t0 = Date.now(); seDraw(0.12); SE.sync(); seCost = Math.max(1, Date.now() - t0) / 0.12; px = seBox.w * seBox.h * Math.pow(Math.min(2, window.devicePixelRatio || 1), 2) / 1e6; best = Math.min(px, 1.7, 15 / seCost); if (best >= 0.5) { seMP = best; seEvery = 50; } else if (0.38 * seCost < 60) { seMP = Math.min(px, 0.38); seEvery = Math.max(60, 0.38 * seCost * 3); } else { seMP = Math.min(px, 0.6); seEvery = 20000; } }
+        seOn = true; bodyClass(); sceneKey = ''; layout(); }
+      if (n - seLast >= seEvery) { seLast = n; seDraw(seMP); }
+    } catch (e) { window.nsErr = '' + e; if (SE && SE.cv.parentNode) { SE.cv.parentNode.removeChild(SE.cv); } seTry = 9; seOff(); }
+  }
+  /* rain, snow, gulls and lightning in front of the live view */
+  function fxStep(t, dt) {
+    var k = C.k, wind = C.wind, i, d, j, x, W1 = seBox.w; G.setTransform(FR, 0, 0, FR, 0, 0); G.clearRect(0, 0, W1, fxH);
+    if (k === 'storm') { if (t > nextBolt) { if (nextBolt) { bolt = t; } nextBolt = t + (sim ? 3500 : 11000) + Math.random() * (sim ? 3000 : 20000); } d = (t - bolt) / 420; if (d < 1) { var y1 = seBox.hy, q; G.lineCap = 'round'; for (j = 0; j < 3; j++) { x = W1 * (0.46 + (bolt % 97) / 330) + (j ? (j * 2 - 3) * 14 : 0); q = j ? y1 * (0.3 + 0.2 * j) : 30; G.globalAlpha = (1 - d) * (j ? 0.4 : 0.95); G.strokeStyle = '#f5f2ff'; G.lineWidth = j ? 1 : 2; G.shadowColor = '#b9c6ff'; G.shadowBlur = 14; G.beginPath(); G.moveTo(x, q); for (i = 1; i < 13; i++) { x += ((((bolt >> (i % 11)) * (i + 3 + j * 5)) % 25) - 12) * (j ? 0.8 : 1) + (j ? (j * 2 - 3) * 4 : 1); G.lineTo(x, q + (y1 - q) * i / (j ? 20 : 12.5)); } G.stroke(); } G.shadowBlur = 0; G.globalAlpha = 1; } }
+    if (lit > 0.5 && (k === 'clear' || k === 'part' || k === 'cloud')) { G.strokeStyle = 'rgba(60,72,88,.75)'; G.lineWidth = 1.5; G.lineCap = 'round'; for (i = 0; i < 4; i++) { x = W1 * 0.5 + ((t / 38 + i * 83 + (i % 2) * 31) % (W1 * 0.62)); d = seBox.hy * 0.62 + i * 13 + Math.sin(t / 1900 + i * 2) * 9; j = 2.4 + 2.6 * Math.sin(t / 230 + i * 2) * (Math.sin(t / 2900 + i) > 0 ? 1 : 0.15); var z = 0.7 + 0.18 * i; G.beginPath(); G.moveTo(x - 10 * z, d - j * z); G.quadraticCurveTo(x - 4 * z, d - (j + 2.5) * z, x, d); G.quadraticCurveTo(x + 4 * z, d - (j + 2.5) * z, x + 10 * z, d - j * z); G.stroke(); } }
+    if (drops.length && k === 'snow') {
+      G.fillStyle = '#fff';
+      for (j = 0; j < 3; j++) { G.globalAlpha = [0.5, 0.75, 0.95][j]; G.beginPath();
+        for (i = j; i < drops.length; i += 3) { d = drops[i]; d.y += dt * (30 + 24 * j) * d.v; d.x += dt * (wind * (0.6 + 0.4 * j) + 14 * Math.sin(t / 900 + i)); G.moveTo(d.x + 2, d.y); G.arc(d.x, d.y, (0.8 + 0.85 * j) * d.v, 0, 7); if (d.y > fxH) { d.y = -20 * Math.random() - 4; d.x = Math.random() * W1 * 1.1 - W1 * 0.1; } if (d.x > W1 + 8) { d.x -= W1 + 16; } } G.fill(); }
+      G.globalAlpha = 1; }
+    else if (drops.length) { rainStep(t, dt, W1); }
+  }
+  /* Rain as a camera sees it: thousands of drops blur into fine, soft-ended streaks. Far ones are thin and slow, a few near ones
+     are long and out of focus, wind comes in gusts, and drops leave small marks on the sea. */
+  var streaks = null, RD = [], RK = '', marks = [], gust = 0;
+  function streak(w, soft) { var c = document.createElement('canvas'), q, v, h; c.width = w; c.height = 128; q = c.getContext('2d'); v = q.createLinearGradient(0, 0, 0, 128); v.addColorStop(0, 'rgba(222,233,244,0)'); v.addColorStop(0.55, 'rgba(222,233,244,.55)'); v.addColorStop(0.9, 'rgba(236,243,250,1)'); v.addColorStop(1, 'rgba(236,243,250,0)'); q.fillStyle = v; q.fillRect(0, 0, w, 128); q.globalCompositeOperation = 'destination-in'; h = q.createLinearGradient(0, 0, w, 0); h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(0.5, 'rgba(0,0,0,' + soft + ')'); h.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = h; q.fillRect(0, 0, w, 128); return c; }
+  function rainStep(t, dt, W1) {
+    var v = C.v, H = fxH, i, j, d, p = Math.min(1, Math.sqrt(v / 8)), area = clamp(W1 * H / 330000, 0.45, 1.5), key = [W1, H, Math.round(v * 4)].join(), L, sl, day = 0.72 + 0.28 * lit, hz = seBox.hy;
+    if (!streaks) { streaks = [streak(4, 0.9), streak(6, 0.9), streak(16, 0.6)]; }
+    /* per layer: how many, speed, length, width, strength */
+    L = [[(90 + 290 * p) * area, 560 + 170 * p, 17 + 19 * p, 1.5, 0.80], [(28 + 100 * p) * area, 860 + 260 * p, 34 + 38 * p, 2.1, 1.0], [(3 + 11 * p) * area, 1500 + 400 * p, 90 + 90 * p, 7, 0.36]];
+    if (key !== RK) { RK = key; RD = []; marks = []; for (j = 0; j < 3; j++) { for (i = 0; i < L[j][0]; i++) { RD.push({ l: j, x: Math.random(), y: Math.random() * (H + 120) - 120, v: 0.82 + 0.36 * Math.random(), a: 0.35 + 0.65 * Math.random() * Math.random() }); } } for (i = 0; i < (30 + 90 * p) * area; i++) { marks.push({ x: 0, y: 0, a: 1 + Math.random(), s: 1 }); } }
+    gust += dt; sl = Math.min(0.62, C.wind / 62) * (1 + 0.22 * Math.sin(gust * 0.53) + 0.14 * Math.sin(gust * 1.31 + 2)); /* sideways drift per unit of fall */
+    var sw2 = W1 + sl * (H + 120) + 40, n = Math.sqrt(1 + sl * sl), cs = 1 / n, sn = sl / n, thick = 0.75 + 0.25 * Math.sin(t / 2300) * Math.sin(t / 5100 + 1);
+    for (i = 0; i < RD.length; i++) {
+      d = RD[i]; j = L[d.l]; d.y += dt * j[1] * d.v; if (d.y > H + j[2]) { d.y = -j[2] - Math.random() * 90; d.x = Math.random(); }
+      var len = j[2] * d.v, x = d.x * sw2 - sl * (H - d.y) - 20, fadeB = d.l === 0 ? clamp((hz + 10 - d.y) / 50, 0, 1) : 1; if (x < -30 || x > W1 + 30 || !fadeB) { continue; }
+      G.globalAlpha = j[4] * d.a * day * fadeB * (d.l === 0 ? thick * (0.7 + 0.5 * Math.sin(d.x * 19 + t / 1900)) : 1); if (G.globalAlpha < 0.02) { continue; }
+      G.setTransform(FR * cs, -FR * sn, FR * sn, FR * cs, FR * x, FR * d.y); G.drawImage(streaks[d.l], -j[3] / 2, -len, j[3], len);
+    }
+    G.setTransform(FR, 0, 0, FR, 0, 0); G.strokeStyle = '#eaf3fa'; G.lineWidth = 0.8;
+    for (i = 0; i < marks.length; i++) { d = marks[i]; d.a += dt * (2.6 + 1.6 * d.s); if (d.a > 1) { d.a = d.a > 1.5 ? Math.random() : 0; j = Math.random(); d.s = 0.25 + 0.95 * j; d.x = Math.random() * W1; d.y = hz + 5 + j * j * (H - hz + seBox.sb * 0.5); } if (d.y > H - 2) { continue; } G.globalAlpha = 0.6 * (1 - d.a) * day * d.s; G.beginPath(); G.ellipse(d.x, d.y, 0.6 + d.a * 6 * d.s, 0.25 + d.a * 1.35 * d.s, 0, 0, 7); G.stroke(); }
+    G.globalAlpha = 1;
+  }
+
+  /* ---------- lamp scenes ---------- */
+  var LE = null, leTry = 0, gRaf = 0, gOff = 0, gPow = 0, gLast = 0, gPan = false, gLive = {}, gAvg = 0, gN = 0, gUp = {}, gWait = 0, gShown = '';
+  function leInit() { if (LE && LE.ok) { return true; } if (leTry > 5 || window.nsNoGL) { return false; } leTry++; LE = Engine('lampGL', $('lampSheet')); if (!LE) { leTry = 9; return false; } LE.onlost = function () { LE = null; $('lampSheet').className = $('lampSheet').className.replace(' gl', ''); if (lampOpen) { openLamp(); } }; return true; }
+  function lampFull(w, h) { var W1 = window.innerWidth, H1 = window.innerHeight, a = W1 / H1, ss = Math.min(H1, W1 * 1.05), x = H1 / ss - 1; return { w: W1, h: H1, ss: ss, hz: 0.37 + x * 0.30, sb: 0.265 + x * 0.17, pr: a < 1 ? 0.70 : 1, a: a }; }
+  function lampView() { var a = window.innerWidth / window.innerHeight, ph = window.innerWidth < 700 && a < 1; return lampFx1() === 'candle' ? Math.max(2.9 * a, ph ? 2.7 : 3.0) : Math.max(3.2 * a, ph ? 2.9 : 3.3); }
+  /* wake-up light: a sunrise over the sea in the minutes before the alarm */
+  var wakeOn = false, wakeSkip = 0;
+  function wakeK() { return ringing || snoozed || !target ? 1 : clamp(1 - (target - Date.now()) / ((+S.wake || 20) * 60000), 0, 1); }
+  function wakeCheck(now) {
+    var ms = target ? target - now : -1, due = +S.wake > 0 && !snoozed && !ringing && ms > 0 && ms <= S.wake * 60000;
+    if (due && !wakeOn && wakeSkip !== target.getTime()) { closeRadar(); closeSea(); if (lampOpen) { closeLamp(); } wakeOn = true; openLamp(); }
+    else if (wakeOn && !due && !ringing && !snoozed) { closeLamp(); }
+  }
+  function lampFx1() { return wakeOn ? 'sunset' : lampDef()[4]; }
+  function lampBright() { return wakeOn ? 100 * wakeK() : S.lamp.bright; }
+  window.nsStat = function () { return [gLive, gAvg, gN, LE && LE.bk && LE.bk.hi, LE && LE.ms, seCost, seMP, seEvery]; };
+  function leDraw() {
+    var fx = lampFx1(), W1 = window.innerWidth, H1 = window.innerHeight, a = W1 / H1, t = glTime(), b = lampBright() / 100, c = lampColor(), L1 = Math.pow(b / 0.6, 1.25) * gPow * fade, full = W1 * H1 * Math.pow(Math.min(2, window.devicePixelRatio || 1), 2) / 1e6, f = window.nsMP, bk, u, w, h, s, mp, v, now = new Date();
+    var live = fx !== '' && fx !== 'candle'; mp = f || (live ? Math.min(full, gLive[fx] || 0.6) : Math.min(full, 3.2)); s = Math.sqrt(mp * 1e6 / (W1 * H1)); w = Math.round(W1 * s); h = Math.round(H1 * s);
+    var cx = w * (0.5 - gOff), wh = S.lamp.white / 100;
+    if (fx === 'sunset' || fx === 'moon' || fx === 'live') {
+      if (!LE.ready('coast')) { return false; } var q = lampFull();
+      if (fx === 'live') { u = coastNow(w, h, { w: W1, h: H1, hy: H1 * 0.60, sb: H1 * 0.30, ss: Math.min(H1 * 0.92, W1 * 1.05), pr: q.pr, mr: a < 1 ? 26 : 40, off: gOff }, { x: 0.42, r: 0.18, top: H1 * 0.1 }); }
+      else { u = coastBase(cx); u.SS = q.ss * s; u.HZ = q.hz; u.SB = q.sb; u.PR = q.pr; u.GR = 1;
+        if (fx === 'sunset') { u.SA = 0.6; u.SP = [0, q.hz + 0.052]; u.CC = 0.45; if (wakeOn) { v = wakeK(); u.SA = -11 + 12 * v; u.SP = [-0.28 * W1 / q.ss, q.hz - 0.10 + 0.155 * v]; u.CC = 0.4; } }
+        else { v = moonAt(Date.now() / 1000); u.SA = -30; u.MF = Math.max(0.1, v.f); u.MD = -v.rot; u.MNA = -v.q; u.MP = [-0.06, q.hz + 0.37]; u.MR = 0.078; u.CC = 0.30; u.WV = 0.7; } }
+      u.L = wakeOn ? 0.04 + 1.7 * Math.pow(wakeK(), 1.6) * gPow : L1; u.WH = wh; LE.screen('coast', u, w, h);
+    } else if (fx === 'fire') {
+      if (!LE.ready('hearth')) { LE.ready('room'); return false; } var vw = a < 1 ? (W1 < 700 ? 2.18 : 2.5) : 2.55 * a, hp = a < 1 ? 0.5 : 0.36;
+      bk = LE.bake('fire' + W1 + 'x' + H1, 'room', function () { return [{ VW: vw, HP: hp, V: 0 }, { VW: vw, HP: hp, V: 1 }]; }, W1, H1, 2.6); if (!bk) { return false; }
+      LE.screen('hearth', { T: t, L: L1, WH: wh, FL: 1 + 0.17 * wob(t, 5.1, 7.7, 11.3), VW: vw, HP: hp, SX: gOff, RL: 0.5 }, w, h, bk.tex);
+    } else if (fx === 'aurora') {
+      if (!LE.ready('aurora')) { LE.ready('fjord'); return false; } var sf = a < 1 ? H1 * 0.62 : Math.min(H1, W1), hz = a < 1 ? 0.42 : 0.30 + (H1 / sf - 1) * 0.3;
+      bk = LE.bake('aur' + W1 + 'x' + H1, 'fjord', function (w1) { return [{ V: 0, HZ: hz, SS: sf * w1 / W1, CX: w1 / 2 }, { V: 1, HZ: hz, SS: sf * w1 / W1, CX: w1 / 2 }]; }, W1, H1, 2.6); if (!bk) { return false; }
+      LE.screen('aurora', { T: t * 1.0, L: L1 * 1.05, WH: wh, HZ: hz, SS: sf * s, SX: gOff }, w, h, bk.tex);
+    } else {
+      if (!LE.ready('lampmix')) { LE.ready('lampgeo'); return false; } var cand = fx === 'candle' ? 1 : 0, vl = lampView(), sc1 = w / vl, vh = h / sc1;
+      bk = LE.bake('lamp' + cand + W1 + 'x' + H1, 'lampgeo', function () { return cand ? [{ VW: vl, G: 1, FXO: -0.055 }, { VW: vl, G: 1, FXO: 0.055 }] : [{ VW: vl, G: 0, FXO: 0 }]; }, W1, H1, 3.2); if (!bk) { return false; }
+      var P = Math.pow(b, 1.5) * gPow * fade, d0 = lampDef()[0], fill = d0 === 'Study' ? 1.7 : d0 === 'Reading' ? 0.55 : d0 === 'My colour' ? 0.12 : cand ? 0.03 : 0.07, sw = clamp(0.5 + 0.46 * wob(t, 0.9, 1.7, 0.63) + 0.14 * wob(t, 5.1, 3.3, 7.9), 0, 1);
+      LE.screen('lampmix', { SC: sc1, T: t, L: 1, WH: 0, FL: cand ? 1 + 0.12 * wob(t, 4.3, 6.1, 9.7) : 1, C: [c[0] / 255, c[1] / 255, c[2] / 255], EX: P * (cand ? 3.7 : 2.35), FI: P * fill, SX: gOff, SW: sw, FLM: cand && gPow * fade > 0.03 ? 1 : 0, FP: [cx, h / 2 + (0.84 - (-0.55 + vh / 2)) * sc1, 0.30 * sc1 * (0.5 + 0.5 * gPow * fade)] }, w, h, bk.tex);
+    }
+    return true;
+  }
+  function glLoop() {
+    cancelAnimationFrame(gRaf); if (!lampOpen || !LE) { return; }
+    var n = Date.now(), dt = n - gLast, fx = lampFx1(), live = fx !== '' && fx !== 'candle', to = gPan ? $('lampPanel').offsetWidth / 2 / window.innerWidth + 0.006 : 0, on = lampOn || wakeOn ? 1 : 0, ok;
+    if (dt >= 30) {
+      gLast = n; dt = Math.min(dt, 200); var k = 1 - Math.exp(-dt / 170);
+      if (Math.abs(to - gOff) > 0.0004) { gOff += (to - gOff) * k; gDirty = true; } else if (gOff !== to) { gOff = to; gDirty = true; }
+      if (Math.abs(on - gPow) > 0.004) { gPow += (on - gPow) * k; gDirty = true; } else if (gPow !== on) { gPow = on; gDirty = true; }
+      if (live || fx === 'candle' || gDirty || (LE.bk && !LE.bk.hi)) {
+        try { ok = leDraw(); if (ok) { if (gShown !== fx) { gN = -4; gAvg = 0; } gDirty = false; gWait = 0; gShown = fx; $('lWait').style.opacity = 0; } else { if (!gWait) { gWait = n; } if (n - gWait > 260) { $('lWait').style.opacity = 1; } } }
+        catch (e) { window.nsErr = '' + e; if (LE && LE.cv.parentNode) { LE.cv.parentNode.removeChild(LE.cv); } LE = null; leTry = 9; $('lWait').style.opacity = 0; $('lampSheet').className = $('lampSheet').className.replace(' gl', ''); paintLamp(); return; }
+        if (live && ok && !window.nsMP) { var hi = (fx !== 'fire' && fx !== 'aurora') || LE.bk.hi, d1 = hi ? 0 : 26; LE.slow = n - gLoopT > 110; gN++; if (gN > 0) { gAvg += Math.min(400, n - gLoopT); } if (gN >= 24 || (gN > 3 && gAvg > 1100)) { gAvg /= gN; var q = gLive[fx] || 0.6; if (gAvg > 52 + d1) { gLive[fx] = Math.max(0.09, q * (gAvg > 140 ? 0.4 : 0.68)); gUp[fx] = 1; } else if (hi && gAvg < 37 && !gUp[fx] && q < 2) { gLive[fx] = q * 1.35; } gAvg = 0; gN = 0; } }
+      }
+      gLoopT = n;
+    }
+    gRaf = requestAnimationFrame(glLoop);
+  }
+  var gDirty = true, gLoopT = 0;
+
+  /* ---------- try a look ---------- */
+  var DAYT = function (h) { var d = new Date(); d.setHours(h, 0, 0, 0); return d.getTime() / 1000; };
+  var LOOKS = { Sunset: { k: 'part', v: 0, cc: 45, white: false, sun: 1 }, Sunny: { k: 'clear', v: 0, cc: 8, white: false }, 'Light rain': { k: 'rain', v: 0.5, cc: 90, white: false }, 'Heavy rain': { k: 'rain', v: 9, cc: 100, wind: 45, white: false }, Thunderstorm: { k: 'storm', v: 6, cc: 100, wind: 50, white: false }, Snow: { k: 'snow', v: 3, cc: 90, white: true }, Fog: { k: 'fog', v: 0, cc: 100, wind: 3, white: false },
+    'Crescent moon': { k: 'clear', v: 0, cc: 8, night: 1, moon: { alt: 34, az: 12, f: 0.16, rot: 0.5 } }, 'Full moon': { k: 'clear', v: 0, cc: 8, night: 1, moon: { alt: 40, az: 12, f: 1, rot: 0 } }, 'High tide': { tide: 1 }, 'Low tide': { tide: 0 } };
+  function look(name) { clearTimeout(simTimer); var o = LOOKS[name], q; sim = null; if (o) { sim = {}; for (q in o) { sim[q] = o[q]; } if (o.night) { sim.t = DAYT(23); } else if (o.sun) { sim.t = sunTimes(Date.now() / 1000)[1] - 420; } else { sim.t = DAYT(13); } simTimer = setTimeout(function () { look(''); }, 25000); } text('simText', o ? 'Preview: ' + name : ''); $('simText').style.display = o ? 'block' : 'none'; $('look').value = ''; sceneKey = backKey = ''; seSlow = seLast = 0; drawWeather(); drawSeaText(); if (o) { text('desc', name); if (o.moon) { text('moonText', name + ', shining now'); } if (o.tide !== undefined) { text('tideText', name); } } }
+
+  /* ---------- clock ---------- */
+  var override = null, lastAuto = null, lastClock = '';
+  function drawClock(s) {
+    if (s === lastClock) { return; } lastClock = s;
+    ['clock', 'nclock'].forEach(function (id) {
+      var c = $(id), i, e; c.innerHTML = '';
+      for (i = 0; i < s.length; i++) { e = document.createElement('span'); e.textContent = s.charAt(i); if (s.charAt(i) === ':') { e.className = 'c'; } c.appendChild(e); }
+    });
+  }
+  function size() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    $('clock').style.fontSize = Math.floor(vw > vh ? Math.min(vw * 0.185, Math.max(vh * 0.27, 110)) : vw < 700 ? vw * 0.27 : Math.min(vw * 0.225, 230)) + 'px';
+    $('nclock').style.fontSize = Math.floor(Math.min((window.innerWidth - 30) / 2.75, window.innerHeight * 0.5)) + 'px'; drawWeather(); }
+  var dayHold = 0;
+  function dayFirst() { override = false; dayHold = Date.now() + 5 * 60000; }
+  function stay() { if (dayHold) { dayHold = Date.now() + 5 * 60000; } }
+  document.addEventListener('touchstart', stay, true); document.addEventListener('mousedown', stay, true);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && lastAuto) { dayFirst(); tick(); } });
+  function tick() {
+    var now = new Date(), auto = isNight(now), night, left, was = $('app').className;
+    if (auto !== lastAuto) { override = null; if (auto && lastAuto === null) { dayFirst(); } lastAuto = auto; }
+    if (dayHold && now.getTime() > dayHold && !lampOpen && !radarOpen && !seaOpen && $('settings').className === 'sheet') { dayHold = 0; override = null; }
+    night = (override === null ? auto : override) && !ringing;
+    if (was !== (night ? 'isnight' : '')) { $('app').className = night ? 'isnight' : ''; if (!night) { drawWeather(); } }
+    $('night').style.opacity = S.dim / 100;
+    drawClock(fmt(now)); text('ringTime', fmt(now)); text('lClock', fmt(now));
+    text('date', now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }));
+    if (!ringing && target && now >= target) { if (now - target < 10 * 60000) { ring(now); } else { plan(now); } }
+    if (ringing && now.getTime() - ringSince > 20 * 60000) { stopAlarm(); return; } wakeCheck(now);
+    var a = 'No alarm set', short = '';
+    if (target && !ringing) {
+      left = Math.ceil((target - now) / 60000);
+      short = (snoozed ? 'Snoozing until ' : 'Alarm ') + (left > 1440 ? target.toLocaleDateString(undefined, { weekday: 'long' }) + ' ' : '') + fmtLong(target);
+      a = short + ', in ' + (left >= 60 ? Math.floor(left / 60) + ' h ' : '') + (left % 60) + ' min';
+    }
+    text('alarmText', a);
+    text('nline', [short, W ? Math.round(W.current.temperature_2m) + '° outside' : ''].filter(Boolean).join('     '));
+  }
+
+  /* ---------- controls ---------- */
+  function findCity() {
+    var q = $('city').value.trim(); if (!q) { $('city').value = S.city; return; }
+    text('cityNote', 'Looking up ' + q + '…');
+    json('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(q)).then(function (j) {
+      var r = j.results && j.results[0]; if ($('city').value.trim() !== q) { return; }
+      if (!r) { text('cityNote', 'No city found for "' + q + '". Check the spelling.'); return; }
+      S.city = q; S.place = { name: r.name, lat: r.latitude, lon: r.longitude }; save();
+      text('cityNote', 'Weather for ' + r.name + (r.country ? ', ' + r.country : '') + '.'); weather();
+    }).catch(function () { text('cityNote', 'Could not reach the weather service. Check the Wi-Fi and try again.'); });
+  }
+  ['aMode', 'aTime', 'nFrom', 'nTo', 'dim', 'h24', 'city', 'wake'].forEach(function (id) {
+    $(id).value = S[id];
+    $(id).addEventListener('change', id === 'city' ? findCity : function () {
+      if (!this.value) { this.value = S[id]; return; }
+      S[id] = this.value;
+      if (id === 'aTime' && S.aMode === 'off') { S.aMode = 'once'; $('aMode').value = 'once'; }
+      save(); if (id === 'aMode' || id === 'aTime') { plan(new Date()); }
+      if (id === 'h24') { drawWeather(); drawSeaText(); } if (id === 'aMode' || id === 'aTime') { wakeSkip = 0; } tick();
+    });
+  });
+  function tap(id, f) { $(id).addEventListener('click', f); }
+  function flip() { dayHold = 0; override = $('app').className !== 'isnight'; tick(); }
+  tap('clock', flip); tap('nclock', flip);
+  tap('bStart', function () { unlock(); show('start', false); });
+  tap('bLamp', openLamp); tap('nLamp', openLamp); tap('lOff', closeLamp);
+  tap('bSet', function () { $('aMode').value = S.aMode; show('settings', true); tip(); });
+  tap('bDone', closeSettings); function closeSettings() { if (document.activeElement) { document.activeElement.blur(); } stopChime(); if (S.aMode !== 'off') { unlock(); } show('settings', false); }
+  tap('bTest', function () { if (chimeTimer) { stopChime(); return; } unlock(); chime(0.4); text('bTest', 'Stop'); testTimer = setTimeout(stopChime, 8000); });
+  tap('bRadar', function () { radarOpen = true; show('radarSheet', true); text('rHere', W ? $('rainHead').textContent + ' in ' + W.place : ''); loadRadar(); tip(); }); tap('bRadarX', closeRadar);
+  tap('rPlay', function () { rPlay = !rPlay; text('rPlay', rPlay ? 'Pause' : 'Play'); if (rPlay) { rStep(); } });
+  tap('rSpeed', function () { S.rslow = S.rslow === '1' ? '0' : '1'; text('rSpeed', S.rslow === '1' ? 'Faster' : 'Slower'); save(); }); text('rSpeed', S.rslow === '1' ? 'Faster' : 'Slower');
+  tap('rZoom', function () { rZoom = rZoom > 1 ? 1 : 2.6; text('rZoom', rZoom > 1 ? 'Zoom out' : 'Zoom in'); drawMap(); rBusy = false; showFrame(ri); });
+  $('rSlide').addEventListener('input', function () { rPlay = false; text('rPlay', 'Play'); clearTimeout(rTimer); rBusy = false; showFrame(+this.value); });
+  tap('bSea', openSea); tap('bSeaX', closeSea);
+  (function () { var h = '', q; for (q in PORTS) { h += '<option>' + q + '</option>'; } $('port').innerHTML = h + '<option value="none">No tide</option>'; $('port').value = S.port; h = $('look').innerHTML; for (q in LOOKS) { h += '<option>' + q + '</option>'; } $('look').innerHTML = h; }());
+  $('port').addEventListener('change', function () { S.port = this.value; save(); if (S.port === 'none') { Sea = null; } drawSeaText(); drawSea(); loadSea(); });
+  $('look').addEventListener('change', function () { var v = this.value; show('settings', false); if ($('app').className === 'isnight') { override = false; tick(); } look(v); });
+  /* ---------- two fingers, tap or swipe: back ---------- */
+  var tipTimer = null, two = null, mute = 0, wheelX = 0, wheelT = 0;
+  function tip(force) { clearTimeout(tipTimer); if (!force) { if (S.hint > 5) { return; } S.hint++; save(); } text('tip', 'Two fingers: back'); $('tip').className = lampOpen ? 'on low' : 'on'; tipTimer = setTimeout(function () { $('tip').className = ''; }, 3600); }
+  function goBack() {
+    if (ringing || !away()) { return; } mute = Date.now() + 600; $('tip').className = '';
+    if (lampOpen) { closeLamp(); } else if (radarOpen) { closeRadar(); } else if (seaOpen) { closeSea(); } else if ($('settings').className !== 'sheet') { closeSettings(); } else if ($('app').className === 'isnight') { flip(); }
+  }
+  function away() { return lampOpen || radarOpen || seaOpen || $('settings').className !== 'sheet' || $('app').className === 'isnight'; }
+  function mid2(e) { return [(e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2]; }
+  var far = { passive: false, capture: true };
+  document.addEventListener('touchstart', function (e) { if (e.touches.length < 2) { two = null; return; } if (!two) { two = { at: mid2(e), done: false }; } if (dropDrag) { dropDrag(); } if (e.cancelable) { e.preventDefault(); } }, far);
+  document.addEventListener('touchmove', function (e) { if (!two) { return; } if (e.cancelable) { e.preventDefault(); } e.stopPropagation(); if (two.done || e.touches.length < 2) { return; } var m = mid2(e); if (Math.abs(m[0] - two.at[0]) + Math.abs(m[1] - two.at[1]) > 42) { two.done = true; goBack(); } }, far);
+  document.addEventListener('touchend', function (e) { if (!two) { return; } if (e.cancelable) { e.preventDefault(); } e.stopPropagation(); if (!two.done) { two.done = true; goBack(); } if (!e.touches.length) { two = null; } }, far);
+  document.addEventListener('touchcancel', function () { two = null; }, far);
+  document.addEventListener('click', function (e) { if (Date.now() < mute) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, far);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { goBack(); } });
+  document.addEventListener('wheel', function (e) { var n = Date.now(); if (n - wheelT > 350) { wheelX = 0; } wheelT = n; if (n < mute || !away() || Math.abs(e.deltaX) < Math.abs(e.deltaY) * 1.5) { return; } wheelX += e.deltaX; if (Math.abs(wheelX) > 140) { wheelX = 0; goBack(); } }, far);
+  tap('bSnooze', snooze); tap('bStop', stopAlarm);
+  window.addEventListener('resize', function () { size(); gDirty = true; if (radarOpen) { drawMap(); rBusy = false; showFrame(ri); } if (seaOpen) { drawSea(); } seLayout(); });
+  document.addEventListener('touchend', function () { if (ctx && ctx.state !== 'running') { ctx.resume(); } });
+
+  if (S.aMode !== 'off') { show('start', true); }
+  plan(new Date()); tick(); size(); drawSeaText(); weather(); loadSea(); frame();
+  setInterval(tick, 1000); setInterval(weather, 15 * 60000); setInterval(function () { drawWeather(); drawSeaText(); if (seaOpen) { drawSea(); } }, 5 * 60000); setInterval(loadSea, 3 * 3600000);
+}());
+</script>
+</body>
+</html>
