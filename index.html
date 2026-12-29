@@ -163,15 +163,20 @@ h2 { margin:0; font-size:15px; font-weight:600; color:rgba(255,255,255,.72); }
   #tip { top:14px; bottom:auto; } #tip.low { top:auto; bottom:14px; left:27%; }
 }
 button:focus { outline-width:3px; }
-/* red night screen: time, weather now and this month */
-#night { color:#e8412a; overflow:hidden; } #nIn { position:absolute; left:0; right:0; top:50%; -webkit-transform:translateY(-50%); transform:translateY(-50%); display:flex; flex-wrap:wrap; justify-content:center; align-items:center; padding-bottom:4.4em; }
-#nclock { flex:none; } #nW { text-align:left; } #nTop { display:flex; align-items:center; } #nIcon svg { display:block; width:4.8em; height:4.8em; margin-right:.7em; }
-#nIcon [fill] { fill:#e8412a; } #nIcon [fill="#dfe9ec"] { fill:#a02c1c; } #nIcon [stroke] { stroke:#e8412a; fill:none; } #nTemp { font-size:4em; line-height:1; font-weight:500; } #nDesc { font-size:1.5em; font-weight:600; margin-top:.35em; } #nHi, #nmoon, #nline { font-size:1.08em; line-height:1.45; margin-top:.1em; opacity:.92; } #nline { opacity:1; font-weight:600; }
-#nCal { width:19.6em; } #nDate { font-size:1.3em; font-weight:600; margin-bottom:.45em; text-align:center; } #nGrid { display:flex; flex-wrap:wrap; } #nGrid span { width:14.28%; height:1.96em; line-height:1.96em; font-size:1.1em; text-align:center; } #nGrid .h { opacity:.78; font-size:.9em; font-weight:600; } #nGrid .o { opacity:.82; } #nGrid b { display:inline-block; width:1.8em; height:1.8em; line-height:1.8em; border-radius:50%; background:#e8412a; color:#000; font-weight:700; }
-#nLamp { bottom:16px; height:42px; width:110px; margin-left:-55px; }
-.n4 #nclock { margin-bottom:.02em; } .n4 #nW { width:19em; margin-right:3em; }
-.np #nW { width:100%; margin:.6em 0 1.6em; } .np #nTop { justify-content:center; } .np #nW { text-align:center; } .np #nIcon svg { width:4.2em; height:4.2em; }
-.nw #nIn { justify-content:flex-start; padding:0 0 0 4%; } .nw #nclock { width:55%; text-align:left; } .nw #nW { width:55%; margin-top:.8em; } .nw #nCal { position:absolute; right:4.5%; top:50%; -webkit-transform:translateY(-50%); transform:translateY(-50%); } .nw #nLamp { left:auto; right:4.5%; margin:0; bottom:14px; height:38px; }
+/* red night screens: four designs, one red (#ff0000, as measured from the iPhone's own night stand) */
+#night { color:#f00; overflow:hidden; } #night button { color:#f00; } .nv { display:none; position:absolute; top:0; left:0; right:0; bottom:64px; } .nv { display:-webkit-flex; display:flex; -webkit-user-select:none; user-select:none; }
+.nv { flex-wrap:wrap; justify-content:center; align-items:center; align-content:center; } .nv svg { display:block; } .nic [fill], #nBig .nic [fill] { fill:currentColor; } .nic [fill="#dfe9ec"] { fill:#e20000; stroke:#000; stroke-width:1.6; } .nic [stroke] { stroke:currentColor; fill:none; }
+.s2 { opacity:.886; } .nBtn { display:block; } #nBar { position:absolute; left:0; right:0; bottom:12px; height:40px; display:flex; justify-content:center; align-items:center; } #nBar button { position:static; margin:0 6px; width:auto; height:40px; padding:0 18px; border:1px solid #6e0000; border-radius:20px; font-size:15px; font-weight:600; } #nline { font-size:15px; font-weight:600; margin:0 10px 0 0; }
+#nclock { flex:none; } #nW { text-align:left; } #nTop { display:flex; align-items:center; } #nIcon svg { width:4.8em; height:4.8em; margin-right:.7em; } #nTemp { font-size:4em; line-height:1; font-weight:500; } #nDesc { font-size:1.5em; font-weight:600; margin-top:.35em; } #nHi, #nmoon { font-size:1.08em; line-height:1.45; margin-top:.1em; opacity:.886; }
+.nDate { font-size:1.3em; font-weight:600; margin-bottom:.45em; text-align:center; } .nCal { width:19.6em; } .nGrid { display:flex; flex-wrap:wrap; } .nGrid span { width:14.28%; height:1.96em; line-height:1.96em; font-size:1.1em; text-align:center; font-weight:500; } .nGrid .h, .nGrid .o { opacity:.8; } .nGrid b { display:inline-block; width:1.8em; height:1.8em; line-height:1.8em; border-radius:50%; background:#f00; color:#000; font-weight:700; }
+.n4 #nW { width:19em; margin-right:3em; } .np #nW { width:100%; margin:.6em 0 1.6em; text-align:center; } .np #nTop { justify-content:center; } .np #nIcon svg { width:4.2em; height:4.2em; }
+.nw #nIn { justify-content:flex-start; padding-left:4%; } .nw #nclock { width:55%; text-align:left; } .nw #nW { width:55%; margin-top:.8em; } .nw #nIn .nCal { position:absolute; right:4.5%; top:50%; -webkit-transform:translateY(-50%); transform:translateY(-50%); }
+#nBig { flex-wrap:nowrap; } #nSide { text-align:left; font-size:1.75em; font-weight:600; line-height:1.35; } #nSide .r { display:flex; align-items:center; } #nSide .nic svg { width:1.5em; height:1.5em; margin-right:.4em; } #nSun { margin-top:1.6em; } .nw #nSide { margin-left:1.9em; } .np #nBig, .n4 #nBig { flex-direction:column; justify-content:center; } .np #nSide, .n4 #nSide { display:flex; margin-top:1.3em; } .np #nSide > div, .n4 #nSide > div { margin:0 .75em; white-space:nowrap; } .np #nSide { font-size:1.28em; } .np #nSide > div { margin:0 .55em; }
+#nWx { align-content:space-around; } #nWa, #nWb, #nWc { width:88%; display:flex; justify-content:space-between; align-items:center; } #xTime { font-size:3.6em; font-weight:600; line-height:1; } #xDate { font-size:1.35em; font-weight:600; text-align:right; } #xT { font-size:9em; line-height:.95; font-weight:600; letter-spacing:-.03em; } #xIcon svg { width:8.4em; height:8.4em; } #xTx { text-align:right; font-size:1.35em; line-height:1.4; } #xTx b { display:block; font-size:1.35em; font-weight:600; }
+#nWc { border-top:1px solid #6e0000; padding-top:1em; } #nWc > div { text-align:center; font-size:1.25em; font-weight:600; line-height:1.4; } #nWc .nic svg { width:2.5em; height:2.5em; margin:.1em auto; } .np #xT { font-size:7em; } .np #xIcon svg { width:5.4em; height:5.4em; } .np #nWb { flex-wrap:wrap; } .np #xTx { width:100%; text-align:left; margin-top:.8em; }
+#nFace { justify-content:space-evenly; align-items:center; } .np #nFace { flex-direction:column; justify-content:space-evenly; flex-wrap:nowrap; } #nFace .nDate { text-align:left; padding-left:.5em; }
+#night button:focus { outline-color:#a00000; }
+#nDots { display:flex; margin-left:10px; } #nDots i { display:block; width:8px; height:8px; margin:0 4px; border-radius:4px; background:#5c0000; } #nDots i.on { background:#f00; }
 </style>
 </head>
 <body>
@@ -193,7 +198,7 @@ button:focus { outline-width:3px; }
       </div>
     </div>
   </div>
-  <div id="night"><div id="nIn"><button id="nclock" aria-label="Switch to the day look"></button><div id="nW"><div id="nTop"><div id="nIcon"></div><div id="nTemp"></div></div><div id="nDesc"></div><div id="nHi"></div><div id="nmoon"></div><div id="nline"></div></div><div id="nCal"><div id="nDate"></div><div id="nGrid"></div></div></div><button id="nLamp">Lamp</button></div>
+  <div id="night"><div id="nIn" class="nv"><button id="nclock" aria-label="Switch to the day look"></button><div id="nW"><div id="nTop"><div id="nIcon" class="nic"></div><div id="nTemp"></div></div><div id="nDesc"></div><div id="nHi"></div><div id="nmoon"></div></div><div class="nCal"><div class="nDate" id="nDate"></div><div class="nGrid" id="nGrid"></div></div></div><div id="nBig" class="nv"><button id="bDig" class="nBtn" aria-label="Switch to the day look"></button><div id="nSide"><div id="bDate"></div><div class="r"><div id="bIcon" class="nic"></div><div id="bTemp"></div></div><div class="r" id="nSun"><div id="bSunI" class="nic"></div><div id="bSunT"></div></div></div></div><div id="nWx" class="nv"><div id="nWa"><button id="xTime" aria-label="Switch to the day look"></button><div id="xDate"></div></div><div id="nWb"><div id="xT"></div><div id="xIcon" class="nic"></div><div id="xTx"><b id="xD"></b><div id="xH" class="s2"></div><div id="xF" class="s2"></div></div></div><div id="nWc"></div></div><div id="nFace" class="nv"><button id="fDial" class="nBtn" aria-label="Switch to the day look"></button><div class="nCal"><div class="nDate" id="fDate"></div><div class="nGrid" id="fGrid"></div></div></div><div id="nBar"><div id="nline"></div><button id="nLamp">Lamp</button><button id="nNext">Change look</button><div id="nDots"></div></div></div>
   <div id="simText" style="display:none"></div><div id="tip"></div>
 
   <div id="settings" class="sheet"><div class="inner wide">
@@ -214,7 +219,7 @@ button:focus { outline-width:3px; }
         <div class="field"><label for="h24">Clock</label><select id="h24"><option value="1">24-hour</option><option value="0">12-hour</option></select></div>
         <div class="field"><label for="nFrom">Night look starts</label><input id="nFrom" type="time"></div>
         <div class="field"><label for="nTo">Night look ends</label><input id="nTo" type="time"></div>
-        <div class="field"><label for="dim">Night brightness</label><input id="dim" type="range" min="30" max="100"></div><p class="note">The clock always opens on the forecast. In these hours it turns to the night look after five minutes without a touch.</p></div>
+        <div class="field"><label for="red">Red night screen</label><select id="red"><option value="0">Clock and month</option><option value="1">Big clock</option><option value="2">Weather</option><option value="3">Clock with hands</option></select></div><div class="field"><label for="dim">Night brightness</label><input id="dim" type="range" min="30" max="100"></div><p class="note">The clock always opens on the forecast. In these hours it turns to the night look after five minutes without a touch.</p></div>
     </div></div>
     <p class="note">Go back from any page with two fingers: tap or swipe. Forecast by Open-Meteo.com. Moon surface: NASA Scientific Visualization Studio. Painting: Vincent van Gogh, The Starry Night, 1889.</p>
   </div></div>
@@ -261,10 +266,10 @@ button:focus { outline-width:3px; }
 
   var ampm = false;
   try { ampm = /AM|PM/i.test(new Date(2020, 0, 1, 15).toLocaleTimeString()); } catch (e) {}
-  var S = { aMode: 'off', aTime: '07:00', nFrom: '22:30', nTo: '07:00', dim: '65', h24: ampm ? '0' : '1', city: '', place: null, port: 'Scheveningen', v: 0, wake: '0', hint: 0, rslow: '0', lamp: { name: 'Cozy', bright: 60, hue: 280, white: 0 } };
+  var S = { aMode: 'off', aTime: '07:00', nFrom: '22:30', nTo: '07:00', dim: '100', red: '0', h24: ampm ? '0' : '1', city: '', place: null, port: 'Scheveningen', v: 0, wake: '0', hint: 0, rslow: '0', lamp: { name: 'Cozy', bright: 60, hue: 280, white: 0 } };
   var W = null; /* last forecast */
   try {
-    var old = JSON.parse(localStorage.getItem('nightstand2') || '{}');
+    var old = JSON.parse(localStorage.getItem('nightstand2') || '{}'); if (old.red === undefined && old.dim === '65') { old.dim = '100'; }
     for (var k in old) { if (S.hasOwnProperty(k)) { S[k] = old[k]; } }
     W = JSON.parse(localStorage.getItem('nightstand2w') || 'null');
   } catch (e) {}
@@ -1075,19 +1080,59 @@ button:focus { outline-width:3px; }
   function size() {
     var vw = window.innerWidth, vh = window.innerHeight;
     $('clock').style.fontSize = Math.floor(vw > vh ? Math.min(vw * 0.185, vh <= 600 && vh >= 420 && vw >= 800 ? vh * 0.225 : Math.max(vh * 0.27, 110)) : vw < 700 ? vw * 0.27 : Math.min(vw * 0.225, 230)) + 'px';
-    var wide = vw / vh >= 1.5, up = vw <= vh; $('night').className = wide ? 'nw' : up ? 'np' : 'n4';
-    $('night').style.fontSize = (wide ? Math.min(vh / 27, vw / 54) : up ? Math.min(vw / 23, vh / 46) : Math.min(vh / 42, vw / 46)).toFixed(1) + 'px';
-    $('nclock').style.fontSize = Math.floor(wide ? Math.min(vw * 0.55 / 2.75, vh * 0.44) : Math.min((vw - 24) / 2.75, vh * 0.41)) + 'px'; drawWeather(); }
-  var nIc = '', nDay = '';
-  function nightDraw(now) {
-    var c = W && W.current, k, i, j, f, n, h, y, m, D, t = now.getTime() / 1000;
-    k = c ? c.weather_code + '/' + c.is_day : ''; if (k !== nIc) { nIc = k; $('nIcon').innerHTML = c ? icon(c.weather_code, c.is_day) : ''; }
-    text('nTemp', $('temp').textContent); text('nDesc', $('desc').textContent); h = c ? 'Feels like ' + Math.round(c.apparent_temperature) + '°' : '';
-    if (c) { D = W.daily; j = -1; for (i = 0; i < D.time.length; i++) { if (D.time[i] <= t) { j = i; } } if (j >= 0) { h += ', today ' + Math.round(D.temperature_2m_min[j]) + '° to ' + Math.round(D.temperature_2m_max[j]) + '°'; } } text('nHi', h);
-    y = now.getFullYear(); m = now.getMonth(); k = [y, m, now.getDate()].join(); if (k === nDay) { return; } nDay = k; text('nDate', now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }));
-    h = ''; for (i = 1; i <= 7; i++) { h += '<span class="h">' + new Date(2024, 0, i, 12).toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2) + '</span>'; }
-    f = (new Date(y, m, 1, 12).getDay() + 6) % 7; n = new Date(y, m + 1, 0, 12).getDate(); for (i = 0; i < f; i++) { h += '<span></span>'; } for (i = 1; i <= n; i++) { h += i === now.getDate() ? '<span><b>' + i + '</b></span>' : '<span' + ((f + i - 1) % 7 > 4 ? ' class="o"' : '') + '>' + i + '</span>'; } $('nGrid').innerHTML = h;
+    var wide = vw / vh >= 1.5, up = vw <= vh, ah = vh - 64, k; nUp = up; nWide = wide; $('night').className = wide ? 'nw' : up ? 'np' : 'n4'; k = (wide ? Math.min(ah / 24, vw / 54) : up ? Math.min(vw / 23, ah / 43) : Math.min(ah / 38, vw / 46)).toFixed(1) + 'px';
+    $('nIn').style.fontSize = $('nBig').style.fontSize = $('nFace').style.fontSize = k; $('nWx').style.fontSize = Math.min(ah / (up ? 36 : 28), vw / (up ? 23 : 40)).toFixed(1) + 'px'; slideTo(+S.red, 0, 0);
+    $('nclock').style.fontSize = Math.floor(wide ? Math.min(vw * 0.55 / 2.75, ah * 0.46) : Math.min((vw - 24) / 2.75, ah * 0.42)) + 'px';
+    k = up ? Math.min(vw * 0.78, ah * 0.74 * 134 / 318) : wide ? Math.min(vw * 0.66, ah * 0.86 * 326 / 152) : Math.min(vw * 0.9, ah * 0.74 * 326 / 152); $('bDig').style.width = Math.floor(k) + 'px';
+    k = Math.floor(up ? Math.min(vw * 0.84, ah * 0.46) : Math.min(vw * 0.46, ah * 0.88)); $('fDial').style.width = $('fDial').style.height = k + 'px'; nKey = nDig = ''; drawWeather(); }
+  /* the four screens lie side by side in a ring; one finger moves them */
+  var NV = ['nIn', 'nBig', 'nWx', 'nFace'], sw = null, swEnd = 0;
+  function slideTo(at, dx, ms) {
+    var i, d, e, h = '', w = window.innerWidth;
+    for (i = 0; i < 4; i++) { d = (i - at + 5) % 4 - 1; if (dx > 0 && d === 2) { d = -2; } e = $(NV[i]); e.className = 'nv' + (i === at ? ' on' : ''); e.style.webkitTransition = e.style.transition = 'none'; if (ms && Math.abs(d) < 2) { e.style.webkitTransition = '-webkit-transform ' + ms + 'ms ease-out'; e.style.transition = 'transform ' + ms + 'ms ease-out'; } e.style.visibility = i === at || ((dx || ms) && Math.abs(d) < 2) ? 'visible' : 'hidden'; e.style.webkitTransform = e.style.transform = 'translate3d(' + (d * w + dx) + 'px,0,0)'; h += '<i' + (i === at ? ' class="on"' : '') + '></i>'; }
+    $('nDots').innerHTML = h; clearTimeout(swEnd); if (ms) { swEnd = setTimeout(function () { slideTo(at, 0, 0); }, ms + 60); }
   }
+  function pick(step) { S.red = String((+S.red + step + 4) % 4); $('red').value = S.red; save(); slideTo(+S.red, 0, 260); }
+  function swDown(x, y) { sw = { x: x, y: y, t: Date.now(), dx: 0, on: false }; }
+  function swMove(x, y) { if (!sw) { return false; } var dx = x - sw.x, dy = y - sw.y; if (!sw.on) { if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { sw = null; return false; } if (Math.abs(dx) < 10) { return false; } sw.on = true; } sw.dx = dx; slideTo(+S.red, dx || 1, 0); return true; }
+  function swUp(drop) { var q = sw; sw = null; if (!q || !q.on) { return; } mute = Date.now() + 350; if (!drop && (Math.abs(q.dx) > window.innerWidth * 0.22 || (Math.abs(q.dx) > 36 && Date.now() - q.t < 320))) { pick(q.dx < 0 ? 1 : -1); } else { slideTo(+S.red, 0, 200); } }
+  function swStart() {
+    var n = $('night'), o = false; try { window.addEventListener('nsx', null, Object.defineProperty({}, 'passive', { get: function () { o = { passive: false }; return false; } })); } catch (e) {}
+    n.addEventListener('touchstart', function (e) { if (e.touches.length > 1) { swUp(true); sw = null; return; } swDown(e.touches[0].clientX, e.touches[0].clientY); }, o);
+    n.addEventListener('touchmove', function (e) { if (e.touches.length > 1) { swUp(true); return; } if (swMove(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) { e.preventDefault(); } }, o);
+    n.addEventListener('touchend', function () { swUp(false); }); n.addEventListener('touchcancel', function () { swUp(true); });
+    n.addEventListener('mousedown', function (e) { if (!e.button) { swDown(e.clientX, e.clientY); } }); document.addEventListener('mousemove', function (e) { if (sw) { if (!e.buttons) { swUp(true); } else { swMove(e.clientX, e.clientY); } } }); document.addEventListener('mouseup', function () { swUp(false); });
+    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) { $('nNext').style.display = 'none'; }
+  }
+  var nKey = '', nDay = '', nDig = '', nUp = false, nWide = false;
+  /* tall rounded figures, drawn as thick lines so they look the same on every device */
+  var DIG = ['M10 30a20 20 0 0 1 40 0V122a20 20 0 0 1-40 0z', 'M14 34L37 12V142', 'M10 46V30a20 20 0 0 1 40 0V44C50 80 10 96 10 142H51', 'M10 42V30a20 20 0 0 1 40 0V52a20 20 0 0 1-20 21a20 20 0 0 1 20 21V122a20 20 0 0 1-40 0V110', 'M35 10L10 106H52M42 76V142', 'M48 10H14L11 70C20 56 50 56 50 86V122a20 20 0 0 1-40 0V110', 'M50 42V30a20 20 0 0 0-40 0V122a20 20 0 0 0 40 0V92a20 20 0 0 0-40 0', 'M10 10H50L25 142', 'M30 71a19 19 0 0 1-19-19V29a19 19 0 0 1 38 0V52a19 19 0 0 1-19 19a20 20 0 0 0-20 20V122a20 20 0 0 0 40 0V91a20 20 0 0 0-20-20', 'M10 110V122a20 20 0 0 0 40 0V30a20 20 0 0 0-40 0V60a20 20 0 0 0 40 0'];
+  function figs(s, x, y) { var i, o = '', c; for (i = 0; i < s.length; i++) { c = s.charAt(i); if (c === ':') { o += '<circle cx="' + (x + 13) + '" cy="' + (y + 46) + '" r="11.5" fill="#f00" stroke="none"/><circle cx="' + (x + 13) + '" cy="' + (y + 106) + '" r="11.5" fill="#f00" stroke="none"/>'; x += 30; } else { o += '<path transform="translate(' + x + ' ' + y + ')" d="' + DIG[+c] + '"/>'; x += 74; } } return o; }
+  function bigClock(s) { var p = s.split(':'), a, w; if (p[0].length < 2 && nUp) { p[0] = '0' + p[0]; } if (nUp) { a = figs(p[0], 0, 0) + figs(p[1], 0, 166); w = '0 0 134 318'; } else { w = (s.length - 1) * 74 + 16; a = figs(s, (312 - w) / 2, 0); w = '-1 0 314 152'; } $('bDig').innerHTML = '<svg viewBox="' + w + '" width="100%" aria-hidden="true"><g fill="none" stroke="#f00" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">' + a + '</g></svg>'; }
+  function hand(a, r0, r1, w, c) { a = a * Math.PI / 180; var x = Math.sin(a), y = -Math.cos(a); return '<path d="M' + (x * r0).toFixed(2) + ' ' + (y * r0).toFixed(2) + 'L' + (x * r1).toFixed(2) + ' ' + (y * r1).toFixed(2) + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>'; }
+  function dial(d) {
+    var i, o = '', a, h = d.getHours() % 12, m = d.getMinutes(), s = d.getSeconds();
+    if (!$('fH')) { for (i = 0; i < 60; i++) { if (i % 5) { a = i * Math.PI / 30; o += '<circle cx="' + (Math.sin(a) * 95).toFixed(2) + '" cy="' + (-Math.cos(a) * 95).toFixed(2) + '" r="1" fill="#bd0000"/>'; } else if (i % 15) { o += hand(i * 6, 84, 95, 4, '#f00'); } } [['12', 0, -78], ['3', 84, 0], ['6', 0, 84], ['9', -84, 0]].forEach(function (q) { o += '<text x="' + q[1] + '" y="' + (q[2] + 9.500) + '" text-anchor="middle" font-size="27" font-weight="600" fill="#f00">' + q[0] + '</text>'; }); $('fDial').innerHTML = '<svg viewBox="-100 -100 200 200" width="100%" height="100%" aria-hidden="true">' + o + '<g id="fH"></g></svg>'; }
+    $('fH').innerHTML = hand(h * 30 + m / 2, 0, 46, 9, '#f00') + hand(m * 6 + s / 10, 0, 72, 6, '#f00') + hand(s * 6, -14, 80, 1.6, '#e20000') + '<circle r="7" fill="#f00"/><circle r="2.500" fill="#000"/>';
+  }
+  function nightDraw(now) {
+    var c = W && W.current, D = W && W.daily, i, j, f, n, h, y, m, lo = '', t = now.getTime() / 1000, s = fmt(now), k, up;
+    if ($('app').className !== 'isnight') { return; }
+    if (s !== nDig) { nDig = s; bigClock(s); } dial(now); text('xTime', s);
+    k = [y = now.getFullYear(), m = now.getMonth(), now.getDate()].join(); if (k !== nDay) {
+      nDay = k; h = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); text('nDate', h); text('fDate', h); text('xDate', h); text('bDate', now.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }));
+      h = ''; for (i = 1; i <= 7; i++) { h += '<span class="h">' + new Date(2024, 0, i, 12).toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2) + '</span>'; }
+      f = (new Date(y, m, 1, 12).getDay() + 6) % 7; n = new Date(y, m + 1, 0, 12).getDate(); for (i = 0; i < f; i++) { h += '<span></span>'; } for (i = 1; i <= n; i++) { h += i === now.getDate() ? '<span><b>' + i + '</b></span>' : '<span' + ((f + i - 1) % 7 > 4 ? ' class="o"' : '') + '>' + i + '</span>'; } $('nGrid').innerHTML = $('fGrid').innerHTML = h; nKey = '';
+    }
+    k = [c && W.got, $('desc').textContent, S.h24, now.getHours()].join('/'); if (k === nKey) { return; } nKey = k;
+    h = c ? icon(c.weather_code, c.is_day) : ''; $('nIcon').innerHTML = $('bIcon').innerHTML = $('xIcon').innerHTML = h; h = $('temp').textContent; text('nTemp', h); text('bTemp', h); text('xT', h); h = $('desc').textContent; text('nDesc', h); text('xD', h);
+    j = -1; if (c) { for (i = 0; i < D.time.length; i++) { if (D.time[i] <= t) { j = i; } } } if (j >= 0) { lo = Math.round(D.temperature_2m_min[j]) + '° to ' + Math.round(D.temperature_2m_max[j]) + '°'; }
+    h = c ? 'Feels like ' + Math.round(c.apparent_temperature) + '°' : ''; text('nHi', h + (lo ? ', today ' + lo : '')); text('xF', h); text('xH', lo ? 'Today ' + lo : '');
+    h = ''; if (j >= 0) { for (i = j + 1; i < Math.min(D.time.length, j + 6); i++) { h += '<div>' + new Date((D.time[i] + 43200) * 1000).toLocaleDateString(undefined, { weekday: 'short' }) + '<div class="nic">' + icon(D.weather_code[i], 1) + '</div>' + Math.round(D.temperature_2m_max[i]) + '°<div class="s2">' + Math.round(D.temperature_2m_min[i]) + '°</div></div>'; } } $('nWc').innerHTML = h; $('nWc').style.display = h ? '' : 'none';
+    n = 0; if (j >= 0 && D.sunrise) { [[D.sunrise[j], 1], [D.sunset[j], 0], [D.sunrise[j + 1], 1]].forEach(function (q) { if (!n && q[0] > t) { n = q[0]; up = q[1]; } }); }
+    text('bSunT', n ? fmtLong(new Date(n * 1000)) : ''); $('bSunI').innerHTML = n ? '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 23a7 7 0 0 1 14 0z" fill="#f00"/><path d="M3 28h26M3.500 20l2.500 1M28.500 20l-2.500 1M8 12.500l1.800 2M24 12.500l-1.800 2M16 ' + (up ? '12V4M12.500 7.500L16 4l3.500 3.500' : '4V12M12.500 8.500L16 12l3.500-3.500') + '" stroke="#f00" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>' : '';
+  }
+
   var dayHold = 0;
   function dayFirst() { override = false; dayHold = Date.now() + 5 * 60000; }
   function stay() { if (dayHold) { dayHold = Date.now() + 5 * 60000; } }
@@ -1125,19 +1170,19 @@ button:focus { outline-width:3px; }
       text('cityNote', 'Weather for ' + r.name + (r.country ? ', ' + r.country : '') + '.'); weather();
     }).catch(function () { text('cityNote', 'Could not reach the weather service. Check the Wi-Fi and try again.'); });
   }
-  ['aMode', 'aTime', 'nFrom', 'nTo', 'dim', 'h24', 'city', 'wake'].forEach(function (id) {
+  ['aMode', 'aTime', 'nFrom', 'nTo', 'dim', 'h24', 'city', 'wake', 'red'].forEach(function (id) {
     $(id).value = S[id];
     $(id).addEventListener('change', id === 'city' ? findCity : function () {
       if (!this.value) { this.value = S[id]; return; }
       S[id] = this.value;
       if (id === 'aTime' && S.aMode === 'off') { S.aMode = 'once'; $('aMode').value = 'once'; }
       save(); if (id === 'aMode' || id === 'aTime') { plan(new Date()); }
-      if (id === 'h24') { drawWeather(); drawSeaText(); } if (id === 'aMode' || id === 'aTime') { wakeSkip = 0; } tick();
+      if (id === 'red') { size(); } if (id === 'h24') { drawWeather(); drawSeaText(); } if (id === 'aMode' || id === 'aTime') { wakeSkip = 0; } tick();
     });
   });
   function tap(id, f) { $(id).addEventListener('click', f); }
   function flip() { dayHold = 0; override = $('app').className !== 'isnight'; tick(); }
-  tap('clock', flip); tap('nclock', flip);
+  tap('clock', flip); tap('nclock', flip); tap('bDig', flip); tap('xTime', flip); tap('fDial', flip); tap('nNext', function () { pick(1); }); swStart();
   tap('bStart', function () { unlock(); show('start', false); });
   tap('bLamp', openLamp); tap('nLamp', openLamp); tap('lOff', closeLamp);
   tap('bSet', function () { $('aMode').value = S.aMode; show('settings', true); tip(); });
