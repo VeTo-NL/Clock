@@ -177,6 +177,7 @@ button:focus { outline-width:3px; }
 #nFace { justify-content:space-evenly; align-items:center; } .np #nFace { flex-direction:column; justify-content:space-evenly; flex-wrap:nowrap; } #nFace .nDate { text-align:left; padding-left:.5em; }
 #night button:focus { outline-color:#a00000; }
 #nDots { display:flex; margin-left:10px; } #nDots i { display:block; width:8px; height:8px; margin:0 4px; border-radius:4px; background:#5c0000; } #nDots i.on { background:#f00; }
+#nHi { white-space:pre-wrap; }
 </style>
 </head>
 <body>
@@ -1126,8 +1127,8 @@ button:focus { outline-width:3px; }
     }
     k = [c && W.got, $('desc').textContent, S.h24, now.getHours()].join('/'); if (k === nKey) { return; } nKey = k;
     h = c ? icon(c.weather_code, c.is_day) : ''; $('nIcon').innerHTML = $('bIcon').innerHTML = $('xIcon').innerHTML = h; h = $('temp').textContent; text('nTemp', h); text('bTemp', h); text('xT', h); h = $('desc').textContent; text('nDesc', h); text('xD', h);
-    j = -1; if (c) { for (i = 0; i < D.time.length; i++) { if (D.time[i] <= t) { j = i; } } } if (j >= 0) { lo = Math.round(D.temperature_2m_min[j]) + '° to ' + Math.round(D.temperature_2m_max[j]) + '°'; }
-    h = c ? 'Feels like ' + Math.round(c.apparent_temperature) + '°' : ''; text('nHi', h + (lo ? ', today ' + lo : '')); text('xF', h); text('xH', lo ? 'Today ' + lo : '');
+    j = -1; if (c) { for (i = 0; i < D.time.length; i++) { if (D.time[i] <= t) { j = i; } } } if (j >= 0) { lo = 'H:' + Math.round(D.temperature_2m_max[j]) + '° L:' + Math.round(D.temperature_2m_min[j]) + '°'; }
+    h = c ? 'Feels like ' + Math.round(c.apparent_temperature) + '°' : ''; text('nHi', (lo ? lo + '   ' : '') + h); text('xF', h); text('xH', lo);
     h = ''; if (j >= 0) { for (i = j + 1; i < Math.min(D.time.length, j + 6); i++) { h += '<div>' + new Date((D.time[i] + 43200) * 1000).toLocaleDateString(undefined, { weekday: 'short' }) + '<div class="nic">' + icon(D.weather_code[i], 1) + '</div>' + Math.round(D.temperature_2m_max[i]) + '°<div class="s2">' + Math.round(D.temperature_2m_min[i]) + '°</div></div>'; } } $('nWc').innerHTML = h; $('nWc').style.display = h ? '' : 'none';
     n = 0; if (j >= 0 && D.sunrise) { [[D.sunrise[j], 1], [D.sunset[j], 0], [D.sunrise[j + 1], 1]].forEach(function (q) { if (!n && q[0] > t) { n = q[0]; up = q[1]; } }); }
     text('bSunT', n ? fmtLong(new Date(n * 1000)) : ''); $('bSunI').innerHTML = n ? '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 23a7 7 0 0 1 14 0z" fill="#f00"/><path d="M3 28h26M3.500 20l2.500 1M28.500 20l-2.500 1M8 12.500l1.800 2M24 12.500l-1.800 2M16 ' + (up ? '12V4M12.500 7.500L16 4l3.500 3.500' : '4V12M12.500 8.500L16 12l3.500-3.500') + '" stroke="#f00" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>' : '';
