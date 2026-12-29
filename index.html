@@ -163,6 +163,15 @@ h2 { margin:0; font-size:15px; font-weight:600; color:rgba(255,255,255,.72); }
   #tip { top:14px; bottom:auto; } #tip.low { top:auto; bottom:14px; left:27%; }
 }
 button:focus { outline-width:3px; }
+/* red night screen: time, weather now and this month */
+#night { color:#e8412a; overflow:hidden; } #nIn { position:absolute; left:0; right:0; top:50%; -webkit-transform:translateY(-50%); transform:translateY(-50%); display:flex; flex-wrap:wrap; justify-content:center; align-items:center; padding-bottom:4.4em; }
+#nclock { flex:none; } #nW { text-align:left; } #nTop { display:flex; align-items:center; } #nIcon svg { display:block; width:4.8em; height:4.8em; margin-right:.7em; }
+#nIcon [fill] { fill:#e8412a; } #nIcon [fill="#dfe9ec"] { fill:#a02c1c; } #nIcon [stroke] { stroke:#e8412a; fill:none; } #nTemp { font-size:4em; line-height:1; font-weight:500; } #nDesc { font-size:1.5em; font-weight:600; margin-top:.35em; } #nHi, #nmoon, #nline { font-size:1.08em; line-height:1.45; margin-top:.1em; opacity:.92; } #nline { opacity:1; font-weight:600; }
+#nCal { width:19.6em; } #nDate { font-size:1.3em; font-weight:600; margin-bottom:.45em; text-align:center; } #nGrid { display:flex; flex-wrap:wrap; } #nGrid span { width:14.28%; height:1.96em; line-height:1.96em; font-size:1.1em; text-align:center; } #nGrid .h { opacity:.78; font-size:.9em; font-weight:600; } #nGrid .o { opacity:.82; } #nGrid b { display:inline-block; width:1.8em; height:1.8em; line-height:1.8em; border-radius:50%; background:#e8412a; color:#000; font-weight:700; }
+#nLamp { bottom:16px; height:42px; width:110px; margin-left:-55px; }
+.n4 #nclock { margin-bottom:.02em; } .n4 #nW { width:19em; margin-right:3em; }
+.np #nW { width:100%; margin:.6em 0 1.6em; } .np #nTop { justify-content:center; } .np #nW { text-align:center; } .np #nIcon svg { width:4.2em; height:4.2em; }
+.nw #nIn { justify-content:flex-start; padding:0 0 0 4%; } .nw #nclock { width:55%; text-align:left; } .nw #nW { width:55%; margin-top:.8em; } .nw #nCal { position:absolute; right:4.5%; top:50%; -webkit-transform:translateY(-50%); transform:translateY(-50%); } .nw #nLamp { left:auto; right:4.5%; margin:0; bottom:14px; height:38px; }
 </style>
 </head>
 <body>
@@ -184,7 +193,7 @@ button:focus { outline-width:3px; }
       </div>
     </div>
   </div>
-  <div id="night"><div class="mid"><button id="nclock" aria-label="Switch to the day look"></button><div id="nline"></div><div id="nmoon"></div></div><button id="nLamp">Lamp</button></div>
+  <div id="night"><div id="nIn"><button id="nclock" aria-label="Switch to the day look"></button><div id="nW"><div id="nTop"><div id="nIcon"></div><div id="nTemp"></div></div><div id="nDesc"></div><div id="nHi"></div><div id="nmoon"></div><div id="nline"></div></div><div id="nCal"><div id="nDate"></div><div id="nGrid"></div></div></div><button id="nLamp">Lamp</button></div>
   <div id="simText" style="display:none"></div><div id="tip"></div>
 
   <div id="settings" class="sheet"><div class="inner wide">
@@ -1066,7 +1075,19 @@ button:focus { outline-width:3px; }
   function size() {
     var vw = window.innerWidth, vh = window.innerHeight;
     $('clock').style.fontSize = Math.floor(vw > vh ? Math.min(vw * 0.185, vh <= 600 && vh >= 420 && vw >= 800 ? vh * 0.225 : Math.max(vh * 0.27, 110)) : vw < 700 ? vw * 0.27 : Math.min(vw * 0.225, 230)) + 'px';
-    $('nclock').style.fontSize = Math.floor(Math.min((window.innerWidth - 30) / 2.75, window.innerHeight * 0.5)) + 'px'; drawWeather(); }
+    var wide = vw / vh >= 1.5, up = vw <= vh; $('night').className = wide ? 'nw' : up ? 'np' : 'n4';
+    $('night').style.fontSize = (wide ? Math.min(vh / 27, vw / 54) : up ? Math.min(vw / 23, vh / 46) : Math.min(vh / 42, vw / 46)).toFixed(1) + 'px';
+    $('nclock').style.fontSize = Math.floor(wide ? Math.min(vw * 0.55 / 2.75, vh * 0.44) : Math.min((vw - 24) / 2.75, vh * 0.41)) + 'px'; drawWeather(); }
+  var nIc = '', nDay = '';
+  function nightDraw(now) {
+    var c = W && W.current, k, i, j, f, n, h, y, m, D, t = now.getTime() / 1000;
+    k = c ? c.weather_code + '/' + c.is_day : ''; if (k !== nIc) { nIc = k; $('nIcon').innerHTML = c ? icon(c.weather_code, c.is_day) : ''; }
+    text('nTemp', $('temp').textContent); text('nDesc', $('desc').textContent); h = c ? 'Feels like ' + Math.round(c.apparent_temperature) + '°' : '';
+    if (c) { D = W.daily; j = -1; for (i = 0; i < D.time.length; i++) { if (D.time[i] <= t) { j = i; } } if (j >= 0) { h += ', today ' + Math.round(D.temperature_2m_min[j]) + '° to ' + Math.round(D.temperature_2m_max[j]) + '°'; } } text('nHi', h);
+    y = now.getFullYear(); m = now.getMonth(); k = [y, m, now.getDate()].join(); if (k === nDay) { return; } nDay = k; text('nDate', now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }));
+    h = ''; for (i = 1; i <= 7; i++) { h += '<span class="h">' + new Date(2024, 0, i, 12).toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2) + '</span>'; }
+    f = (new Date(y, m, 1, 12).getDay() + 6) % 7; n = new Date(y, m + 1, 0, 12).getDate(); for (i = 0; i < f; i++) { h += '<span></span>'; } for (i = 1; i <= n; i++) { h += i === now.getDate() ? '<span><b>' + i + '</b></span>' : '<span' + ((f + i - 1) % 7 > 4 ? ' class="o"' : '') + '>' + i + '</span>'; } $('nGrid').innerHTML = h;
+  }
   var dayHold = 0;
   function dayFirst() { override = false; dayHold = Date.now() + 5 * 60000; }
   function stay() { if (dayHold) { dayHold = Date.now() + 5 * 60000; } }
@@ -1090,7 +1111,7 @@ button:focus { outline-width:3px; }
       a = short + ', in ' + (left >= 60 ? Math.floor(left / 60) + ' h ' : '') + (left % 60) + ' min';
     }
     text('alarmText', a);
-    text('nline', [short, W ? Math.round(W.current.temperature_2m) + '° outside' : ''].filter(Boolean).join('     '));
+    text('nline', short); nightDraw(now);
   }
 
   /* ---------- controls ---------- */
